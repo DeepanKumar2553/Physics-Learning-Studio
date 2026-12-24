@@ -1,0 +1,3231 @@
+```react
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import {
+  Atom,
+  Search,
+  Play,
+  Pause,
+  RotateCcw,
+  Sliders,
+  BookOpen,
+  Lightbulb,
+  Calculator,
+  CheckCircle2,
+  Clock,
+  X,
+  Menu,
+  ChevronRight,
+  ChevronLeft,
+  ZoomIn,
+  ZoomOut,
+  ShieldCheck,
+  Layers,
+  ListChecks,
+  Sparkles,
+} from 'lucide-react';
+
+/* ============================================================================
+ * 1. BRANCHES OF PHYSICS METADATA
+ * ========================================================================== */
+const BRANCHES = [
+  {
+    id: 'classical',
+    name: 'Classical Mechanics',
+    short: 'Mechanics',
+    color: 'from-sky-500 to-blue-600',
+    badge: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+    dot: 'bg-sky-400',
+  },
+  {
+    id: 'thermo',
+    name: 'Thermodynamics',
+    short: 'Thermo',
+    color: 'from-orange-500 to-red-600',
+    badge: 'bg-orange-500/15 text-orange-300 border-orange-500/30',
+    dot: 'bg-orange-400',
+  },
+  {
+    id: 'waves',
+    name: 'Waves & Optics',
+    short: 'Waves & Optics',
+    color: 'from-cyan-500 to-teal-600',
+    badge: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
+    dot: 'bg-cyan-400',
+  },
+  {
+    id: 'em',
+    name: 'Electromagnetism',
+    short: 'Electromagnetism',
+    color: 'from-indigo-500 to-violet-600',
+    badge: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30',
+    dot: 'bg-indigo-400',
+  },
+  {
+    id: 'relativity',
+    name: 'Relativity',
+    short: 'Relativity',
+    color: 'from-amber-500 to-yellow-600',
+    badge: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+    dot: 'bg-amber-400',
+  },
+  {
+    id: 'quantum',
+    name: 'Quantum Mechanics',
+    short: 'Quantum',
+    color: 'from-fuchsia-500 to-purple-600',
+    badge: 'bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/30',
+    dot: 'bg-fuchsia-400',
+  },
+  {
+    id: 'nuclear',
+    name: 'Nuclear & Particle',
+    short: 'Nuclear',
+    color: 'from-emerald-500 to-green-600',
+    badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+    dot: 'bg-emerald-400',
+  },
+  {
+    id: 'modern',
+    name: 'Modern & Current Theories',
+    short: 'Current Theories',
+    color: 'from-rose-500 to-pink-600',
+    badge: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+    dot: 'bg-rose-400',
+  },
+];
+
+const BRANCH_MAP = Object.fromEntries(BRANCHES.map((b) => [b.id, b]));
+
+/* ============================================================================
+ * 2. FULL CURRICULUM TOPIC LIST (24 TOPICS ACROSS 4 BATCHES & 8 BRANCHES)
+ * ========================================================================== */
+const TOPICS = [
+  // ======================== BATCH 1: CLASSICAL & THERMO =====================
+  {
+    id: 'projectile-motion',
+    batch: 1,
+    branch: 'classical',
+    title: 'Projectile Motion & Gravity',
+    tagline: 'How thrown objects trace curved paths under gravity',
+    explanation:
+      'When you launch an object into the air, its horizontal speed stays steady (ignoring air drag) while gravity steadily pulls it downward. Combining constant sideways motion with downward acceleration creates a smooth, symmetric curve called a parabola.',
+    howItWorks:
+      'Launch at 45° on flat ground to get the maximum horizontal range. Increasing gravity pulls the projectile down faster, shrinking both height and distance.',
+    formula: 'R = (v₀² · sin(2θ)) / g',
+    formulaVars: 'R = range, v₀ = launch speed, θ = launch angle, g = gravity (9.8 m/s²)',
+    realLife:
+      'Shooting a basketball, kicking a soccer ball downfield, or water arcing gracefully from a garden hose.',
+    keywords: ['gravity', 'parabola', 'newton', 'kinematics', 'trajectory', 'throw'],
+    defaultParams: { speed: 12, angle: 45, gravity: 9.8 },
+    controls: [
+      { key: 'speed', label: 'Launch Speed (m/s)', min: 6, max: 18, step: 0.5 },
+      { key: 'angle', label: 'Launch Angle (°)', min: 15, max: 80, step: 1 },
+      { key: 'gravity', label: 'Gravity (m/s²)', min: 1.6, max: 20, step: 0.2 },
+    ],
+  },
+  {
+    id: 'pendulum-shm',
+    batch: 1,
+    branch: 'classical',
+    title: 'Simple Harmonic Motion (Pendulum)',
+    tagline: 'Rhythmic back-and-forth motion driven by a restoring force',
+    explanation:
+      'A swinging pendulum constantly trades height (potential energy) for speed (kinetic energy). Gravity always pulls the bob back toward the center, creating a steady, predictable rhythm.',
+    howItWorks:
+      'Surprisingly, the time for one full swing depends on the string length and gravity—not on how heavy the bob is!',
+    formula: 'T = 2π · √(L / g)',
+    formulaVars: 'T = period of one full swing, L = string length, g = gravity',
+    realLife:
+      'Grandfather clocks, playground swings, and metronomes keeping musicians in time.',
+    keywords: ['oscillation', 'frequency', 'period', 'swing', 'energy', 'harmonic'],
+    defaultParams: { length: 3.5, amplitude: 35, gravity: 9.8 },
+    controls: [
+      { key: 'length', label: 'String Length (m)', min: 1.5, max: 5.5, step: 0.1 },
+      { key: 'amplitude', label: 'Start Angle (°)', min: 10, max: 65, step: 1 },
+      { key: 'gravity', label: 'Gravity (m/s²)', min: 1.6, max: 20, step: 0.2 },
+    ],
+  },
+  {
+    id: 'orbital-mechanics',
+    batch: 1,
+    branch: 'classical',
+    title: 'Kepler’s Orbits & Gravitation',
+    tagline: 'Why planets sweep out elliptical paths around stars',
+    explanation:
+      'Planets stay in orbit because they are perpetually falling toward their star while moving sideways fast enough to keep missing it. Gravity pulls harder when a planet is closer, making it speed up near the star and slow down farther away.',
+    howItWorks:
+      'Adjust eccentricity to stretch the orbit from a pure circle (0) into a comet-like oval (0.65).',
+    formula: 'F = G · (m₁ · m₂) / r²',
+    formulaVars: 'F = gravitational force, G = gravitational constant, m = masses, r = distance',
+    realLife:
+      'Earth orbiting the Sun, the Moon causing ocean tides, and GPS satellites circling Earth.',
+    keywords: ['kepler', 'planet', 'orbit', 'gravity', 'ellipse', 'satellite'],
+    defaultParams: { eccentricity: 0.4, speed: 1.0, tilt: 15 },
+    controls: [
+      { key: 'eccentricity', label: 'Orbit Eccentricity', min: 0, max: 0.65, step: 0.05 },
+      { key: 'speed', label: 'Simulation Speed', min: 0.3, max: 2.5, step: 0.1 },
+      { key: 'tilt', label: 'Orbital Tilt (°)', min: 0, max: 45, step: 1 },
+    ],
+  },
+  {
+    id: 'ideal-gas',
+    batch: 1,
+    branch: 'thermo',
+    title: 'Kinetic Theory & Ideal Gas',
+    tagline: 'Temperature and pressure as trillions of tiny bouncing collisions',
+    explanation:
+      'Gas pressure is not a mysterious force—it is simply countless microscopic molecules zipping around and bouncing off the walls of their container. Heating the gas makes particles move faster and hit the walls harder.',
+    howItWorks:
+      'Raise Temperature to speed up the particles (shifting them toward hot orange-red) or shrink the Container Size to pack collisions closer together.',
+    formula: 'P · V = n · R · T',
+    formulaVars: 'P = pressure, V = volume, n = moles of gas, R = gas constant, T = temperature (K)',
+    realLife:
+      'Car tires gaining pressure on a hot summer highway, and hot air balloons rising when heated.',
+    keywords: ['gas', 'pressure', 'temperature', 'molecules', 'boltzmann', 'heat'],
+    defaultParams: { temperature: 300, boxSize: 4.5, count: 60 },
+    controls: [
+      { key: 'temperature', label: 'Temperature (K)', min: 100, max: 700, step: 25 },
+      { key: 'boxSize', label: 'Container Volume', min: 2.8, max: 6.0, step: 0.2 },
+      { key: 'count', label: 'Particle Count', min: 20, max: 110, step: 10 },
+    ],
+  },
+  {
+    id: 'entropy-second-law',
+    batch: 1,
+    branch: 'thermo',
+    title: 'Entropy & the Arrow of Time',
+    tagline: 'Why systems naturally spread out from order into disorder',
+    explanation:
+      'Entropy measures how many microscopic ways energy and particles can be arranged. There are vastly more ways for hot and cold particles to be mixed together than neatly separated—so once a barrier opens, mixing happens naturally and never reverses on its own.',
+    howItWorks:
+      'Toggle the Divider Gate open to watch separated hot (red) and cold (blue) gases spontaneously mix toward maximum entropy.',
+    formula: 'ΔS ≥ 0   (S = k_B · ln Ω)',
+    formulaVars: 'S = entropy, k_B = Boltzmann constant, Ω = number of possible microstates',
+    realLife:
+      'Cream swirling into coffee, ice melting in a warm room, and perfume spreading across a room.',
+    keywords: ['disorder', 'second law', 'mixing', 'arrow of time', 'boltzmann', 'heat'],
+    defaultParams: { gateOpen: 1, speed: 1.0 },
+    controls: [
+      { key: 'gateOpen', label: 'Barrier Gate (0=Closed, 1=Open)', min: 0, max: 1, step: 1 },
+      { key: 'speed', label: 'Thermal Speed', min: 0.4, max: 2.2, step: 0.1 },
+    ],
+  },
+  {
+    id: 'heat-conduction',
+    batch: 1,
+    branch: 'thermo',
+    title: 'Thermal Conduction & Heat Flow',
+    tagline: 'How vibrations pass thermal energy atom by atom through solids',
+    explanation:
+      'In a solid bar, atoms stay in place but vibrate faster when heated. Fast-vibrating atoms jostle their neighbors, passing thermal energy down the rod from the hot end to the cold end until temperatures balance out.',
+    howItWorks:
+      'Increase Conductivity (like copper vs. wood) to watch the warm orange glow travel much faster across the rod.',
+    formula: 'Q / t = k · A · (ΔT / L)',
+    formulaVars: 'Q/t = heat flow rate, k = conductivity, A = area, ΔT = temp difference, L = length',
+    realLife:
+      'A metal spoon warming up in hot soup, or computer heat sinks pulling warmth off a CPU.',
+    keywords: ['conduction', 'fourier', 'heat', 'metal', 'vibrations', 'thermal'],
+    defaultParams: { conductivity: 1.2, sourceTemp: 1.0 },
+    controls: [
+      { key: 'conductivity', label: 'Thermal Conductivity', min: 0.3, max: 2.5, step: 0.1 },
+      { key: 'sourceTemp', label: 'Heat Source Intensity', min: 0.3, max: 1.5, step: 0.1 },
+    ],
+  },
+
+  // ======================== BATCH 2: WAVES & ELECTROMAGNETISM ===============
+  {
+    id: 'wave-interference',
+    batch: 2,
+    branch: 'waves',
+    title: 'Wave Interference & Superposition',
+    tagline: 'How overlapping waves reinforce or cancel each other out',
+    explanation:
+      'When two waves meet at the same spot, their heights simply add together. Crest meeting crest builds a double-tall wave (constructive interference), while crest meeting trough flattens the surface (destructive interference).',
+    howItWorks:
+      'Adjust Source Separation and Frequency to sculpt crisp geometric interference ripples across the 3D surface.',
+    formula: 'y(x,t) = y₁(x,t) + y₂(x,t)',
+    formulaVars: 'y = combined wave height from overlapping waves y₁ and y₂',
+    realLife:
+      'Noise-canceling headphones erasing airplane hum, and shimmering rainbow bands on soap bubbles.',
+    keywords: ['superposition', 'ripples', 'constructive', 'destructive', 'sound', 'light'],
+    defaultParams: { frequency: 2.2, separation: 2.4, amplitude: 0.45 },
+    controls: [
+      { key: 'frequency', label: 'Wave Frequency', min: 1.0, max: 4.0, step: 0.2 },
+      { key: 'separation', label: 'Source Separation', min: 0.6, max: 4.4, step: 0.2 },
+      { key: 'amplitude', label: 'Wave Amplitude', min: 0.15, max: 0.75, step: 0.05 },
+    ],
+  },
+  {
+    id: 'doppler-effect',
+    batch: 2,
+    branch: 'waves',
+    title: 'The Doppler Effect & Mach Cone',
+    tagline: 'Why sirens sound higher coming toward you and lower moving away',
+    explanation:
+      'When a wave-emitting object moves, it crowds the waves ahead of it (shorter wavelength, higher pitch) and stretches the waves behind it (longer wavelength, lower pitch). If it outruns its own waves, they pile up into a shockwave!',
+    howItWorks:
+      'Push Source Speed above 1.0 (Mach 1) to see the overlapping wavefronts form a classic V-shaped supersonic shock cone.',
+    formula: 'f′ = f · (v / (v ∓ v_s))',
+    formulaVars: 'f′ = observed frequency, f = source frequency, v = wave speed, v_s = source speed',
+    realLife:
+      'An ambulance siren dropping in pitch as it passes, weather radar tracking storms, and astronomers measuring receding galaxies.',
+    keywords: ['siren', 'pitch', 'mach', 'sonic boom', 'redshift', 'frequency'],
+    defaultParams: { sourceSpeed: 0.65, emitRate: 1.4 },
+    controls: [
+      { key: 'sourceSpeed', label: 'Source Speed (Mach)', min: 0.0, max: 1.45, step: 0.05 },
+      { key: 'emitRate', label: 'Pulse Frequency', min: 0.8, max: 2.4, step: 0.2 },
+    ],
+  },
+  {
+    id: 'snell-refraction',
+    batch: 2,
+    branch: 'waves',
+    title: 'Light Refraction & Snell’s Law',
+    tagline: 'Why light bends when entering glass, water, or diamonds',
+    explanation:
+      'Light travels slightly slower inside glass or water than in air. When a light beam hits a transparent boundary at an angle, one side slows down first—causing the beam to pivot and bend toward the normal line.',
+    howItWorks:
+      'Increase the Refractive Index (like diamond at 2.4) to bend the laser sharply, and see the partial reflected beam bounce off the top surface.',
+    formula: 'n₁ · sin(θ₁) = n₂ · sin(θ₂)',
+    formulaVars: 'n₁, n₂ = refractive indices of the two media, θ₁, θ₂ = beam angles',
+    realLife:
+      'Eyeglasses focusing vision, straws looking "broken" in a glass of water, and fiber-optic internet cables.',
+    keywords: ['optics', 'laser', 'prism', 'glass', 'reflection', 'snell', 'light'],
+    defaultParams: { incidentAngle: 42, refractiveIndex: 1.55 },
+    controls: [
+      { key: 'incidentAngle', label: 'Incident Angle (°)', min: 5, max: 80, step: 1 },
+      { key: 'refractiveIndex', label: 'Glass Refractive Index (n₂)', min: 1.0, max: 2.42, step: 0.05 },
+    ],
+  },
+  {
+    id: 'electric-field',
+    batch: 2,
+    branch: 'em',
+    title: 'Electric Fields & Charges',
+    tagline: 'Invisible force landscapes created by positive and negative charges',
+    explanation:
+      'Every electric charge fills the space around it with an electric field. Positive charges push other positive charges away, while opposite charges attract—creating looping field lines from positive (+) to negative (−).',
+    howItWorks:
+      'Switch Charge Mode between Opposite (Dipole attraction) and Same-Sign (Repulsion) to watch the 3D field arrows and test particles reshape instantly.',
+    formula: 'E = k · |q| / r²',
+    formulaVars: 'E = electric field strength, k = Coulomb constant, q = charge, r = distance',
+    realLife:
+      'Static cling on laundry, lightning building up in storm clouds, and touchscreens sensing your finger.',
+    keywords: ['coulomb', 'dipole', 'charge', 'static', 'field lines', 'electricity'],
+    defaultParams: { opposite: 1, strength: 1.0 },
+    controls: [
+      { key: 'opposite', label: 'Charges (0=Like, 1=Opposite)', min: 0, max: 1, step: 1 },
+      { key: 'strength', label: 'Field Flow Speed', min: 0.3, max: 2.2, step: 0.1 },
+    ],
+  },
+  {
+    id: 'lorentz-force',
+    batch: 2,
+    branch: 'em',
+    title: 'Lorentz Force & Magnetic Spirals',
+    tagline: 'How magnetic fields steer moving charged particles into helices',
+    explanation:
+      'A magnetic field pushes a moving charge sideways—always perpendicular to both its velocity and the magnetic field. Because the force is sideways, it bends the particle into a smooth circle or corkscrew spiral.',
+    howItWorks:
+      'Crank up the Magnetic Field (B) to tighten the spiral radius, or increase Forward Drift to stretch the helix.',
+    formula: 'F = q · (v × B)',
+    formulaVars: 'F = magnetic force, q = particle charge, v = velocity, B = magnetic field',
+    realLife:
+      'Northern and Southern Lights (auroras) spiraling down Earth’s magnetic poles, and particle accelerators like the LHC.',
+    keywords: ['magnetism', 'cyclotron', 'helix', 'aurora', 'charge', 'force'],
+    defaultParams: { bField: 1.4, forwardSpeed: 0.8, chargeSign: 1 },
+    controls: [
+      { key: 'bField', label: 'Magnetic Field Strength (B)', min: 0.5, max: 3.0, step: 0.1 },
+      { key: 'forwardSpeed', label: 'Forward Drift Speed', min: 0.1, max: 1.8, step: 0.1 },
+      { key: 'chargeSign', label: 'Charge Sign (-1 or +1)', min: -1, max: 1, step: 2 },
+    ],
+  },
+  {
+    id: 'em-wave',
+    batch: 2,
+    branch: 'em',
+    title: 'Electromagnetic Waves (Light)',
+    tagline: 'Self-sustaining ripples of electric and magnetic fields',
+    explanation:
+      'A changing electric field creates a magnetic field, and a changing magnetic field creates an electric field. Together they leapfrog through empty space at the speed of light—oscillating perpendicular to each other.',
+    howItWorks:
+      'Blue arrows show the vertical Electric Field (E) and red arrows show the horizontal Magnetic Field (B). Change wavelength to shift from radio-like long waves to rapid high-frequency waves.',
+    formula: 'c = λ · f',
+    formulaVars: 'c = speed of light (3×10⁸ m/s), λ = wavelength, f = frequency',
+    realLife:
+      'Sunlight warming Earth, Wi-Fi and 5G signals, microwave ovens, and medical X-rays.',
+    keywords: ['maxwell', 'light', 'photon', 'radio', 'spectrum', 'wavelength'],
+    defaultParams: { frequency: 1.4, amplitude: 1.3 },
+    controls: [
+      { key: 'frequency', label: 'Wave Frequency', min: 0.5, max: 3.0, step: 0.1 },
+      { key: 'amplitude', label: 'Field Amplitude', min: 0.5, max: 2.0, step: 0.1 },
+    ],
+  },
+
+  // ======================== BATCH 3: RELATIVITY & QUANTUM ===================
+  {
+    id: 'time-dilation',
+    batch: 3,
+    branch: 'relativity',
+    title: 'Special Relativity & Time Dilation',
+    tagline: 'Why moving clocks tick more slowly near the speed of light',
+    explanation:
+      'Because the speed of light is always the same for every observer, a light pulse bouncing inside a moving "light clock" has to travel a longer diagonal path. Longer path at the same light speed means each tick takes longer!',
+    howItWorks:
+      'Compare the stationary clock (left) with the fast-moving clock (right). Push velocity toward 0.90c to watch the moving clock dramatically slow down.',
+    formula: 'Δt′ = Δt / √(1 − v²/c²)',
+    formulaVars: 'Δt′ = dilated time, Δt = proper time, v = speed, c = speed of light',
+    realLife:
+      'GPS satellites must adjust their onboard atomic clocks for relativity every day—otherwise map locations would drift by kilometers!',
+    keywords: ['einstein', 'light clock', 'lorentz', 'speed of light', 'twins', 'time'],
+    defaultParams: { velocityC: 0.75 },
+    controls: [
+      { key: 'velocityC', label: 'Clock Velocity (fraction of c)', min: 0.0, max: 0.92, step: 0.02 },
+    ],
+  },
+  {
+    id: 'spacetime-curvature',
+    batch: 3,
+    branch: 'relativity',
+    title: 'General Relativity & Spacetime',
+    tagline: 'Gravity is not a pulling string—it is the bending of spacetime',
+    explanation:
+      'Einstein revealed that massive objects warp the fabric of space and time around them, much like a heavy bowling ball denting a trampoline. Smaller objects simply roll along the straightest possible paths through that curved geometry.',
+    howItWorks:
+      'Increase Star Mass to deepen the spacetime gravity well and speed up the orbiting planet riding the curved grid.',
+    formula: 'G_μν = (8πG / c⁴) · T_μν',
+    formulaVars: 'G_μν = spacetime curvature (Einstein tensor), T_μν = mass-energy distribution',
+    realLife:
+      'Starlight bending around the Sun during eclipses, gravitational lensing of distant galaxies, and precision satellite orbits.',
+    keywords: ['einstein', 'gravity well', 'geodesic', 'fabric', 'curvature', 'mass'],
+    defaultParams: { mass: 1.6, orbitSpeed: 1.0 },
+    controls: [
+      { key: 'mass', label: 'Central Mass (Warp Depth)', min: 0.4, max: 3.0, step: 0.1 },
+      { key: 'orbitSpeed', label: 'Orbital Velocity', min: 0.3, max: 2.2, step: 0.1 },
+    ],
+  },
+  {
+    id: 'black-holes',
+    batch: 3,
+    branch: 'relativity',
+    title: 'Black Holes & Event Horizon',
+    tagline: 'Where gravity curves spacetime so steeply that even light cannot escape',
+    explanation:
+      'When a supermassive star collapses into a tiny region, gravity becomes extreme. The boundary of no return is the Event Horizon; outside it, superheated gas spirals at nearly light speed in a glowing accretion disk.',
+    howItWorks:
+      'Adjust Spin Speed to swirl the incandescent accretion disk faster, or increase Horizon Size to expand the dark shadow.',
+    formula: 'r_s = 2GM / c²',
+    formulaVars: 'r_s = Schwarzschild radius (event horizon), G = gravity constant, M = mass, c = light speed',
+    realLife:
+      'Sagittarius A* at the heart of our Milky Way, and the famous glowing ring photographed in galaxy M87 by the Event Horizon Telescope.',
+    keywords: ['event horizon', 'singularity', 'accretion', 'schwarzschild', 'lensing', 'space'],
+    defaultParams: { spin: 1.2, horizonRadius: 1.15 },
+    controls: [
+      { key: 'spin', label: 'Accretion Disk Spin', min: 0.3, max: 2.8, step: 0.1 },
+      { key: 'horizonRadius', label: 'Event Horizon Size', min: 0.7, max: 1.7, step: 0.05 },
+    ],
+  },
+  {
+    id: 'double-slit',
+    batch: 3,
+    branch: 'quantum',
+    title: 'Double-Slit & Wave-Particle Duality',
+    tagline: 'Quantum particles travel like waves—until you measure which slit they took',
+    explanation:
+      'Fire individual electrons or photons at a barrier with two narrow slits, and they build up a striped wave-interference pattern on the back screen. Yet if you place a detector at the slits to peek at their path, the wave pattern vanishes into two simple bands!',
+    howItWorks:
+      'Toggle the Slit Detector (Observer) from Off (0) to On (1) to see the accumulated glowing hits switch between wave interference fringes and classical two-band clumps.',
+    formula: 'λ = h / p',
+    formulaVars: 'λ = de Broglie wavelength, h = Planck’s constant, p = particle momentum',
+    realLife:
+      'Electron microscopes imaging individual atoms, and quantum interferometers used in ultra-sensitive sensors.',
+    keywords: ['quantum', 'interference', 'observer', 'wavefunction', 'electron', 'photon'],
+    defaultParams: { detectorOn: 0, fireRate: 1.2 },
+    controls: [
+      { key: 'detectorOn', label: 'Slit Detector (0=Off, 1=On)', min: 0, max: 1, step: 1 },
+      { key: 'fireRate', label: 'Particle Beam Rate', min: 0.5, max: 2.5, step: 0.2 },
+    ],
+  },
+  {
+    id: 'atomic-orbitals',
+    batch: 3,
+    branch: 'quantum',
+    title: 'Atomic Orbitals & Probability Clouds',
+    tagline: 'Electrons don’t orbit like tiny planets—they exist as 3D probability clouds',
+    explanation:
+      'In quantum mechanics, an electron around a nucleus is described by a wave function. Brighter, denser regions of the 3D cloud show where you are most likely to detect the electron.',
+    howItWorks:
+      'Switch between Orbital Type 0 (spherical 1s), 1 (dumbbell 2p), and 2 (cloverleaf 3d) to explore the real 3D shapes of chemistry.',
+    formula: 'Ĥ ψ = E ψ',
+    formulaVars: 'Ĥ = energy operator (Hamiltonian), ψ = wave function, E = quantized energy level',
+    realLife:
+      'Chemical bonds that hold DNA and water together, neon signs glowing in distinct colors, and MRI scanners.',
+    keywords: ['schrodinger', 'electron', 'cloud', '1s', '2p', '3d', 'atom', 'chemistry'],
+    defaultParams: { orbitalType: 1, spinSpeed: 0.8 },
+    controls: [
+      { key: 'orbitalType', label: 'Orbital (0=1s, 1=2p, 2=3d)', min: 0, max: 2, step: 1 },
+      { key: 'spinSpeed', label: 'Cloud Rotation Speed', min: 0.0, max: 2.0, step: 0.1 },
+    ],
+  },
+  {
+    id: 'quantum-tunneling',
+    batch: 3,
+    branch: 'quantum',
+    title: 'Quantum Tunneling',
+    tagline: 'How particles pass straight through walls they lack the energy to climb',
+    explanation:
+      'Because a quantum particle behaves like a spread-out wave, its wave function does not drop abruptly to zero at a thin energy barrier—it fades exponentially inside the wall and emerges smaller on the far side, giving a real chance to appear across!',
+    howItWorks:
+      'Thin the Barrier Width to watch a much larger wave emerge on the right side, or thicken it to block almost everything.',
+    formula: 'T ≈ e^(−2κL)',
+    formulaVars: 'T = tunneling probability, κ = decay constant inside barrier, L = barrier thickness',
+    realLife:
+      'The Sun shining (protons tunnel together to fuse!), flash memory in SSDs/phones, and scanning tunneling microscopes.',
+    keywords: ['barrier', 'wave packet', 'tunnel', 'sun', 'flash memory', 'quantum'],
+    defaultParams: { barrierWidth: 1.0, waveSpeed: 1.2 },
+    controls: [
+      { key: 'barrierWidth', label: 'Barrier Thickness', min: 0.4, max: 2.2, step: 0.1 },
+      { key: 'waveSpeed', label: 'Wave Speed', min: 0.5, max: 2.2, step: 0.1 },
+    ],
+  },
+
+  // ======================== BATCH 4: NUCLEAR & CURRENT THEORIES =============
+  {
+    id: 'radioactive-decay',
+    batch: 4,
+    branch: 'nuclear',
+    title: 'Radioactive Decay & Half-Life',
+    tagline: 'Unpredictable for one atom, mathematically exact for a crowd',
+    explanation:
+      'Unstable atomic nuclei spontaneously transform into more stable elements by releasing radiation. You can never predict when a single nucleus will decay, yet half of any large sample always decays in one fixed "half-life."',
+    howItWorks:
+      'Watch glowing emerald unstable nuclei randomly flash and settle into calm slate daughter nuclei. Lower the Half-Life to speed up the cascade.',
+    formula: 'N(t) = N₀ · (1/2)^(t / t₁/₂)',
+    formulaVars: 'N(t) = remaining nuclei, N₀ = starting count, t = time, t₁/₂ = half-life',
+    realLife:
+      'Carbon-14 dating ancient fossils, smoke detectors (americium-241), and targeted medical cancer therapies.',
+    keywords: ['half-life', 'radiation', 'isotope', 'carbon dating', 'decay', 'nucleus'],
+    defaultParams: { halfLife: 4.0 },
+    controls: [
+      { key: 'halfLife', label: 'Half-Life (seconds)', min: 1.5, max: 10.0, step: 0.5 },
+    ],
+  },
+  {
+    id: 'nuclear-fusion',
+    batch: 4,
+    branch: 'nuclear',
+    title: 'Nuclear Fusion & E = mc²',
+    tagline: 'Powering the stars by merging light nuclei into pure energy',
+    explanation:
+      'At extreme temperatures, lightweight nuclei like Deuterium and Tritium slam together fast enough to overcome electrical repulsion and fuse into Helium + a fast neutron. The tiny bit of "missing" mass converts directly into enormous energy.',
+    howItWorks:
+      'Increase Reaction Rate to watch repeated Deuterium + Tritium collisions burst into radiant energy flashes and launch a high-speed neutron.',
+    formula: 'E = Δm · c²',
+    formulaVars: 'E = released energy, Δm = mass converted to energy, c = speed of light',
+    realLife:
+      'Every star in the night sky—including our Sun—and experimental clean-energy fusion reactors like ITER.',
+    keywords: ['fusion', 'sun', 'einstein', 'helium', 'neutron', 'star', 'energy'],
+    defaultParams: { reactionSpeed: 1.0 },
+    controls: [
+      { key: 'reactionSpeed', label: 'Collision Cycle Speed', min: 0.4, max: 2.2, step: 0.1 },
+    ],
+  },
+  {
+    id: 'standard-model-quarks',
+    batch: 4,
+    branch: 'nuclear',
+    title: 'Quarks & the Strong Nuclear Force',
+    tagline: 'Inside every proton are three quarks bound by elastic gluon tubes',
+    explanation:
+      'Protons and neutrons are not fundamental—each is built from three tiny quarks held together by the Strong Force, carried by gluons. Unlike gravity, the strong force pulls harder like a rubber band if you try to pull quarks apart!',
+    howItWorks:
+      'Increase Quark Energy to watch the three color-charged quarks (red, green, blue) jiggle wildly while glowing gluon flux tubes keep them confined.',
+    formula: 'Proton = u + u + d   (Charge: +2/3 + 2/3 − 1/3 = +1)',
+    formulaVars: 'u = up quark (+2/3 e), d = down quark (−1/3 e), bound by gluons',
+    realLife:
+      'Over 98% of the mass of your body comes not from quark rest mass, but from the furious binding energy of these gluons!',
+    keywords: ['quark', 'gluon', 'proton', 'strong force', 'qcd', 'standard model'],
+    defaultParams: { agitation: 1.0, confinement: 1.2 },
+    controls: [
+      { key: 'agitation', label: 'Quark Kinetic Energy', min: 0.3, max: 2.2, step: 0.1 },
+      { key: 'confinement', label: 'Proton Radius', min: 0.8, max: 1.8, step: 0.1 },
+    ],
+  },
+  {
+    id: 'dark-matter',
+    batch: 4,
+    branch: 'modern',
+    title: 'Dark Matter & Galaxy Rotation',
+    tagline: 'The invisible cosmic scaffolding keeping galaxies from flying apart',
+    explanation:
+      'Stars at the outer edges of spiral galaxies orbit far faster than visible stars and gas alone could hold onto. Physicists infer a vast, invisible halo of Dark Matter providing the extra gravitational glue.',
+    howItWorks:
+      'Toggle the Dark Matter Halo on (1) vs. off (0) to compare fast outer-edge rotation (flat curve) against slow Keplerian falloff.',
+    formula: 'v(r) = √(G · M(r) / r)',
+    formulaVars: 'v(r) = orbital speed at radius r, M(r) = total enclosed mass (visible + dark)',
+    realLife:
+      'Deep-sky galaxy surveys and underground particle detectors searching for weakly interacting dark matter particles.',
+    keywords: ['galaxy', 'dark matter', 'halo', 'cosmology', 'rotation curve', 'astronomy'],
+    defaultParams: { darkMatterOn: 1, spinSpeed: 1.0 },
+    controls: [
+      { key: 'darkMatterOn', label: 'Dark Matter Halo (0=Off, 1=On)', min: 0, max: 1, step: 1 },
+      { key: 'spinSpeed', label: 'Animation Speed', min: 0.3, max: 2.2, step: 0.1 },
+    ],
+  },
+  {
+    id: 'cosmic-expansion',
+    batch: 4,
+    branch: 'modern',
+    title: 'Expanding Universe & Hubble’s Law',
+    tagline: 'Space itself is stretching, carrying distant galaxies away faster',
+    explanation:
+      'Galaxies are not flying through empty space from a single center—rather, the fabric of space between them is expanding everywhere at once. The farther away a galaxy is, the faster it recedes from us.',
+    howItWorks:
+      'Adjust the Hubble Rate to accelerate cosmic expansion and watch distant galaxies stretch apart and redden (cosmological redshift).',
+    formula: 'v = H₀ · d',
+    formulaVars: 'v = recession velocity, H₀ = Hubble constant (~70 km/s/Mpc), d = distance',
+    realLife:
+      'The James Webb Space Telescope observing ancient redshifted galaxies from the universe’s first few hundred million years.',
+    keywords: ['big bang', 'hubble', 'dark energy', 'cosmology', 'redshift', 'universe'],
+    defaultParams: { hubbleRate: 1.0, scaleCycle: 1.0 },
+    controls: [
+      { key: 'hubbleRate', label: 'Expansion Rate (H₀)', min: 0.2, max: 2.4, step: 0.1 },
+      { key: 'scaleCycle', label: 'Max Expansion Scale', min: 0.6, max: 1.5, step: 0.1 },
+    ],
+  },
+  {
+    id: 'string-theory',
+    batch: 4,
+    branch: 'modern',
+    title: 'String Theory & Vibrating Modes',
+    tagline: 'A current frontier theory where fundamental particles are tiny vibrating strings',
+    explanation:
+      'To unite Quantum Mechanics and General Relativity, String Theory proposes that electrons, quarks, and even gravitons are not zero-dimensional points, but ultra-tiny vibrating loops of energy—like musical notes on a cosmic violin string.',
+    howItWorks:
+      'Change the Harmonic Mode (2 to 8) to watch the closed string resonate in different standing-wave patterns representing different particle properties.',
+    formula: 'M² ∝ (N − 1) / α′',
+    formulaVars: 'M = particle mass, N = vibrational harmonic mode, α′ = string tension scale',
+    realLife:
+      'A leading mathematical framework in modern theoretical physics inspiring breakthroughs in black hole thermodynamics and quantum gravity.',
+    keywords: ['string theory', 'quantum gravity', 'dimensions', 'harmonics', 'calabi-yau', 'frontier'],
+    defaultParams: { harmonic: 4, vibrationAmp: 0.55 },
+    controls: [
+      { key: 'harmonic', label: 'Harmonic Mode (N)', min: 2, max: 9, step: 1 },
+      { key: 'vibrationAmp', label: 'Vibration Amplitude', min: 0.2, max: 1.0, step: 0.05 },
+    ],
+  },
+];
+
+/* ============================================================================
+ * 3. INTERACTIVE 3D THREE.JS SIMULATION BUILDERS (ALL 24 TOPICS)
+ * ========================================================================== */
+const SIMULATION_BUILDERS = {
+  // 1. Projectile Motion
+  'projectile-motion': (THREE, scene, camera, paramsRef) => {
+    camera.position.set(0, 4.5, 11.5);
+
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(18, 8),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.position.y = -2;
+    scene.add(ground);
+
+    const grid = new THREE.GridHelper(18, 18, 0x38bdf8, 0x334155);
+    grid.position.y = -1.99;
+    scene.add(grid);
+
+    const cannon = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.24, 1.1, 16),
+      new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.6, roughness: 0.3 })
+    );
+    cannon.position.set(-6, -1.5, 0);
+    scene.add(cannon);
+
+    const ball = new THREE.Mesh(
+      new THREE.SphereGeometry(0.28, 24, 24),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.5 })
+    );
+    scene.add(ball);
+
+    const targetRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.45, 0.06, 12, 32),
+      new THREE.MeshBasicMaterial({ color: 0xf59e0b })
+    );
+    targetRing.rotation.x = Math.PI / 2;
+    targetRing.position.y = -1.95;
+    scene.add(targetRing);
+
+    const maxPts = 80;
+    const trailGeo = new THREE.BufferGeometry();
+    const trailPos = new Float32Array(maxPts * 3);
+    trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
+    const trailLine = new THREE.Line(
+      trailGeo,
+      new THREE.LineBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.85 })
+    );
+    scene.add(trailLine);
+
+    let simT = 0;
+
+    return {
+      reset() {
+        simT = 0;
+      },
+      update(dt) {
+        const { speed, angle, gravity } = paramsRef.current;
+        const rad = (angle * Math.PI) / 180;
+        const scale = 0.45;
+        const vx = speed * Math.cos(rad) * scale;
+        const vy = speed * Math.sin(rad) * scale;
+        const g = gravity * scale;
+        const flightTime = Math.max(0.2, (2 * vy) / g);
+
+        cannon.rotation.z = rad - Math.PI / 2;
+
+        simT += dt;
+        if (simT > flightTime + 0.6) simT = 0;
+        const t = Math.min(simT, flightTime);
+
+        const x0 = -6;
+        const y0 = -1.7;
+        ball.position.set(x0 + vx * t, y0 + vy * t - 0.5 * g * t * t, 0);
+        targetRing.position.x = x0 + vx * flightTime;
+
+        const posArr = trailGeo.attributes.position.array;
+        for (let i = 0; i < maxPts; i++) {
+          const ti = (i / (maxPts - 1)) * flightTime;
+          posArr[i * 3] = x0 + vx * ti;
+          posArr[i * 3 + 1] = y0 + vy * ti - 0.5 * g * ti * ti;
+          posArr[i * 3 + 2] = 0;
+        }
+        trailGeo.attributes.position.needsUpdate = true;
+      },
+    };
+  },
+
+  // 2. Simple Harmonic Motion (Pendulum)
+  'pendulum-shm': (THREE, scene, camera, paramsRef) => {
+    camera.position.set(0, 1.5, 9.5);
+
+    const frameTop = new THREE.Mesh(
+      new THREE.BoxGeometry(5, 0.25, 0.4),
+      new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.5, roughness: 0.4 })
+    );
+    frameTop.position.set(0, 3.2, 0);
+    scene.add(frameTop);
+
+    const pivot = new THREE.Group();
+    pivot.position.set(0, 3.1, 0);
+    scene.add(pivot);
+
+    const rodGeo = new THREE.CylinderGeometry(0.04, 0.04, 1, 12);
+    const rod = new THREE.Mesh(
+      rodGeo,
+      new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.7 })
+    );
+    pivot.add(rod);
+
+    const bob = new THREE.Mesh(
+      new THREE.SphereGeometry(0.45, 28, 28),
+      new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.65, roughness: 0.25 })
+    );
+    pivot.add(bob);
+
+    const arcPoints = [];
+    for (let i = -30; i <= 30; i++) {
+      arcPoints.push(new THREE.Vector3(0, 0, 0));
+    }
+    const arcGeo = new THREE.BufferGeometry().setFromPoints(arcPoints);
+    const arcLine = new THREE.Line(
+      arcGeo,
+      new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.5 })
+    );
+    scene.add(arcLine);
+
+    let phase = 0;
+
+    return {
+      reset() {
+        phase = 0;
+      },
+      update(dt) {
+        const { length, amplitude, gravity } = paramsRef.current;
+        const omega = Math.sqrt(gravity / length);
+        phase += dt * omega;
+        const maxRad = (amplitude * Math.PI) / 180;
+        const theta = maxRad * Math.cos(phase);
+
+        rod.scale.y = length;
+        rod.position.y = -length / 2;
+        bob.position.y = -length;
+        pivot.rotation.z = theta;
+
+        const arr = arcGeo.attributes.position.array;
+        for (let i = 0; i <= 60; i++) {
+          const a = -maxRad + (i / 60) * (2 * maxRad);
+          arr[i * 3] = Math.sin(a) * length;
+          arr[i * 3 + 1] = 3.1 - Math.cos(a) * length;
+          arr[i * 3 + 2] = 0;
+        }
+        arcGeo.attributes.position.needsUpdate = true;
+      },
+    };
+  },
+
+  // 3. Kepler's Orbits
+  'orbital-mechanics': (THREE, scene, camera, paramsRef) => {
+    camera.position.set(0, 6.5, 9.5);
+
+    const systemGroup = new THREE.Group();
+    scene.add(systemGroup);
+
+    const star = new THREE.Mesh(
+      new THREE.SphereGeometry(0.85, 32, 32),
+      new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
+    );
+    systemGroup.add(star);
+
+    const starGlow = new THREE.Mesh(
+      new THREE.SphereGeometry(1.15, 24, 24),
+      new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.25 })
+    );
+    systemGroup.add(starGlow);
+
+    const planet = new THREE.Mesh(
+      new THREE.SphereGeometry(0.34, 24, 24),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.35 })
+    );
+    systemGroup.add(planet);
+
+    const orbitCount = 128;
+    const orbitGeo = new THREE.BufferGeometry();
+    orbitGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(orbitCount * 3), 3));
+    const orbitLine = new THREE.LineLoop(
+      orbitGeo,
+      new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.6 })
+    );
+    systemGroup.add(orbitLine);
+
+    let angle = 0;
+
+    return {
+      reset() {
+        angle = 0;
+      },
+      update(dt) {
+        const { eccentricity: e, speed, tilt } = paramsRef.current;
+        const a = 4.2;
+        const b = a * Math.sqrt(1 - e * e);
+        const c = a * e;
+
+        star.position.set(c, 0, 0);
+        starGlow.position.set(c, 0, 0);
+        systemGroup.rotation.x = (tilt * Math.PI) / 180;
+
+        // Kepler's 2nd law approximation: angular speed ~ 1/r^2
+        const px = a * Math.cos(angle);
+        const pz = b * Math.sin(angle);
+        const r = Math.max(0.9, Math.hypot(px - c, pz));
+        angle += dt * speed * (8.5 / (r * r));
+
+        planet.position.set(a * Math.cos(angle), 0, b * Math.sin(angle));
+
+        const arr = orbitGeo.attributes.position.array;
+        for (let i = 0; i < orbitCount; i++) {
+          const th = (i / orbitCount) * Math.PI * 2;
+          arr[i * 3] = a * Math.cos(th);
+          arr[i * 3 + 1] = 0;
+          arr[i * 3 + 2] = b * Math.sin(th);
+        }
+        orbitGeo.attributes.position.needsUpdate = true;
+      },
+    };
+  },
+
+  // 4. Ideal Gas
+  'ideal-gas': (THREE, scene, camera, paramsRef) => {
+    camera.position.set(5.5, 4.5, 7.5);
+
+    const boxEdgeGeo = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1));
+    const boxWire = new THREE.LineSegments(
+      boxEdgeGeo,
+      new THREE.LineBasicMaterial({ color: 0x38bdf8 })
+    );
+    scene.add(boxWire);
+
+    const maxParticles = 110;
+    const sphereGeo = new THREE.SphereGeometry(0.14, 12, 12);
+    const particles = [];
+
+    for (let i = 0; i < maxParticles; i++) {
+      const mat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.35 });
+      const mesh = new THREE.Mesh(sphereGeo, mat);
+      mesh.position.set(
+        (Math.random() - 0.5) * 3,
+        (Math.random() - 0.5) * 3,
+        (Math.random() - 0.5) * 3
+      );
+      const dir = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
+      scene.add(mesh);
+      particles.push({ mesh, dir, mat });
+    }
+
+    return {
+      update(dt) {
+        const { temperature, boxSize, count } = paramsRef.current;
+        boxWire.scale.set(boxSize, boxSize, boxSize);
+        const half = boxSize / 2 - 0.16;
+        const speed = Math.sqrt(temperature / 100) * 1.9;
+        const heatNorm = Math.min(1, Math.max(0, (temperature - 100) / 600));
+        const col = new THREE.Color().setHSL(0.58 - heatNorm * 0.55, 0.9, 0.58);
+
+        for (let i = 0; i < maxParticles; i++) {
+          const p = particles[i];
+          p.mesh.visible = i < count;
+          if (!p.mesh.visible) continue;
+
+          p.mat.color.copy(col);
+          p.mat.emissive.copy(col);
+
+          p.mesh.position.addScaledVector(p.dir, speed * dt);
+          ['x', 'y', 'z'].forEach((axis) => {
+            if (p.mesh.position[axis] > half) {
+              p.mesh.position[axis] = half;
+              p.dir[axis] *= -1;
+            } else if (p.mesh.position[axis] < -half) {
+              p.mesh.position[axis] = -half;
+              p.dir[axis] *= -1;
+            }
+          });
+        }
+      },
+    };
+  },
+
+  // 5. Entropy & Second Law
+  'entropy-second-law': (THREE, scene, camera, paramsRef) => {
+    camera.position.set(0, 3.2, 9.5);
+
+    const chamber = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(7.2, 3.6, 3.2)),
+      new THREE.LineBasicMaterial({ color: 0x64748b })
+    );
+    scene.add(chamber);
+
+    const divider = new THREE.Mesh(
+      new THREE.BoxGeometry(0.1, 3.55, 3.15),
+      new THREE.MeshStandardMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.55 })
+    );
+    scene.add(divider);
+
+    const sphereGeo = new THREE.SphereGeometry(0.14, 12, 12);
+    const particles = [];
+
+    const initParticles = () => {
+      particles.forEach((p, idx) => {
+        const isHot = idx < 35;
+        p.mesh.position.set(
+          isHot ? -0.4 - Math.random() * 2.9 : 0.4 + Math.random() * 2.9,
+          (Math.random() - 0.5) * 3.1,
+          (Math.random() - 0.5) * 2.7
+        );
+      });
+    };
+
+    for (let i = 0; i < 70; i++) {
+      const isHot = i < 35;
+      const mesh = new THREE.Mesh(
+        sphereGeo,
+        new THREE.MeshStandardMaterial({
+          color: isHot ? 0xf97316 : 0x38bdf8,
+          emissive: isHot ? 0xea580c : 0x0284c7,
+          emissiveIntensity: 0.4,
+        })
+      );
+      const dir = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
+      scene.add(mesh);
+      particles.push({ mesh, dir, isHot });
+    }
+    initParticles();
+
+    return {
+      reset() {
+        initParticles();
+      },
+      update(dt) {
+        const { gateOpen, speed } = paramsRef.current;
+        divider.visible = gateOpen < 0.5;
+
+        for (const p of particles) {
+          const s = (p.isHot ? 2.8 : 1.7) * speed;
+          const prevX = p.mesh.position.x;
+          p.mesh.position.addScaledVector(p.dir, s * dt);
+
+          if (p.mesh.position.x > 3.45) { p.mesh.position.x = 3.45; p.dir.x *= -1; }
+          if (p.mesh.position.x < -3.45) { p.mesh.position.x = -3.45; p.dir.x *= -1; }
+          if (p.mesh.position.y > 1.65) { p.mesh.position.y = 1.65; p.dir.y *= -1; }
+          if (p.mesh.position.y < -1.65) { p.mesh.position.y = -1.65; p.dir.y *= -1; }
+          if (p.mesh.position.z > 1.45) { p.mesh.position.z = 1.45; p.dir.z *= -1; }
+          if (p.mesh.position.z < -1.45) { p.mesh.position.z = -1.45; p.dir.z *= -1; }
+
+          if (gateOpen < 0.5) {
+            if (prevX < 0 && p.mesh.position.x > -0.18) {
+              p.mesh.position.x = -0.18;
+              p.dir.x *= -1;
+            } else if (prevX > 0 && p.mesh.position.x < 0.18) {
+              p.mesh.position.x = 0.18;
+              p.dir.x *= -1;
+            }
+          }
+        }
+      },
+    };
+  },
+
+  // 6. Thermal Conduction
+  'heat-conduction': (THREE, scene, camera, paramsRef) => {
+    camera.position.set(0, 2.5, 9.0);
+
+    const nodes = [];
+    const N = 22;
+    const temps = new Array(N).fill(0);
+    temps[0] = 1;
+
+    const geo = new THREE.SphereGeometry(0.26, 20, 20);
+    for (let i = 0; i < N; i++) {
+      const mat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.35 });
+      const mesh = new THREE.Mesh(geo, mat);
+      const baseX = -5.2 + (i / (N - 1)) * 10.4;
+      mesh.position.set(baseX, 0, 0);
+      scene.add(mesh);
+      nodes.push({ mesh, mat, baseX, phase: Math.random() * Math.PI * 2 });
+    }
+
+    const burner = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.55, 0.7, 0.5, 20),
+      new THREE.MeshBasicMaterial({ color: 0xf97316 })
+    );
+    burner.position.set(-5.2, -1.0, 0);
+    scene.add(burner);
+
+    const iceSink = new THREE.Mesh(
+      new THREE.BoxGeometry(1.0, 0.6, 1.0),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.65 })
+    );
+    iceSink.position.set(5.2, -1.0, 0);
+    scene.add(iceSink);
+
+    return {
+      reset() {
+        for (let i = 0; i < N; i++) temps[i] = i === 0 ? 1 : 0;
+      },
+      update(dt, elapsed) {
+        const { conductivity, sourceTemp } = paramsRef.current;
+        temps[0] = sourceTemp;
+        temps[N - 1] = 0.05;
+
+        const next = [...temps];
+        const alpha = Math.min(0.42, dt * conductivity * 2.2);
+        for (let i = 1; i < N - 1; i++) {
+          next[i] = temps[i] + alpha * (temps[i - 1] - 2 * temps[i] + temps[i + 1]);
+        }
+        for (let i = 0; i < N; i++) temps[i] = next[i];
+
+        nodes.forEach((n, i) => {
+          const tNorm = Math.min(1, Math.max(0, temps[i] / 1.2));
+          const color = new THREE.Color().setHSL(0.58 - tNorm * 0.55, 0.95, 0.55);
+          n.mat.color.copy(color);
+          n.mat.emissive.copy(color);
+          n.mat.emissiveIntensity = 0.2 + tNorm * 0.5;
+          const vib = tNorm * 0.16;
+          n.mesh.position.y = Math.sin(elapsed * 22 + n.phase) * vib;
+          n.mesh.position.z = Math.cos(elapsed * 19 + n.phase) * vib;
+        });
+      },
+    };
+  },
+
+  // 7. Wave Interference
+  'wave-interference': (THREE, scene, camera, paramsRef) => {
+    camera.position.set(0, 6.8, 7.8);
+
+    const segs = 56;
+    const planeGeo = new THREE.PlaneGeometry(10, 10, segs, segs);
+    planeGeo.rotateX(-Math.PI / 2);
+
+    const mesh = new THREE.Mesh(
+      planeGeo,
+      new THREE.MeshStandardMaterial({
+        color: 0x06b6d4,
+        wireframe: true,
+        emissive: 0x0e7490,
+        emissiveIntensity: 0.45,
+      })
+    );
+    scene.add(mesh);
+
+    const s1 = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 16), new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
+    const s2 = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 16), new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
+    scene.add(s1, s2);
+
+    return {
+      update(dt, elapsed) {
+        const { frequency, separation, amplitude } = paramsRef.current;
+        const sx = separation / 2;
+        s1.position.set(-sx, 0.35, 0);
+        s2.position.set(sx, 0.35, 0);
+
+        const pos = planeGeo.attributes.position;
+        const k = frequency * 1.4;
+        const w = frequency * 2.8;
+
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i);
+          const z = pos.getZ(i);
+          const d1 = Math.hypot(x + sx, z);
+          const d2 = Math.hypot(x - sx, z);
+          const y1 = Math.sin(k * d1 - w * elapsed) / (1 + 0.18 * d1);
+          const y2 = Math.sin(k * d2 - w * elapsed) / (1 + 0.18 * d2);
+          pos.setY(i, (y1 + y2) * amplitude);
+        }
+        pos.needsUpdate = true;
+      },
+    };
+  },
+
+  // 8. Doppler Effect
+  'doppler-effect': (THREE, scene, camera, paramsRef) => {
+    camera.position.set(0, 8.5, 5.5);
+
+    const source = new THREE.Mesh(
+      new THREE.SphereGeometry(0.32, 20, 20),
+      new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xe11d48, emissiveIntensity: 0.6 })
+    );
+    scene.add(source);
+
+    const ringGeo = new THREE.RingGeometry(0.95, 1.02, 48);
+    ringGeo.rotateX(-Math.PI / 2);
+
+    const rings = [];
+    let emitTimer = 0;
+    let sourceX = -4.5;
+
+    const clearRings = () => {
+      rings.forEach((r) => scene.remove(r.mesh));
+      rings.length = 0;
+    };
+
+    return {
+      reset() {
+        clearRings();
+        sourceX = -4.5;
+      },
+      update(dt) {
+        const { sourceSpeed, emitRate } = paramsRef.current;
+        const waveSpeed = 2.6;
+        sourceX += sourceSpeed * waveSpeed * dt;
+        if (sourceX > 5.2) {
+          sourceX = -5.2;
+          clearRings();
+        }
+        source.position.set(sourceX, 0, 0);
+
+        emitTimer += dt * emitRate;
+        if (emitTimer >= 0.42) {
+          emitTimer = 0;
+          const mat = new THREE.MeshBasicMaterial({
+            color: 0x38bdf8,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.9,
+          });
+          const mesh = new THREE.Mesh(ringGeo, mat);
+          mesh.position.set(sourceX, 0, 0);
+          scene.add(mesh);
+          rings.push({ mesh, mat, r: 0.15 });
+        }
+
+        for (let i = rings.length - 1; i >= 0; i--) {
+          const ring = rings[i];
+          ring.r += waveSpeed * dt;
+          ring.mesh.scale.set(ring.r, 1, ring.r);
+          ring.mat.opacity = Math.max(0, 1 - ring.r / 7.5);
+          if (ring.r > 7.5) {
+            scene.remove(ring.mesh);
+            ring.mat.dispose();
+            rings.splice(i, 1);
+          }
+        }
+      },
+    };
+  },
+
+  // 9. Snell's Law Refraction
+  'snell-refraction': (THREE, scene, camera, paramsRef) => {
+    camera.position.set(0, 1.2, 9.2);
+
+    const glassBlock = new THREE.Mesh(
+      new THREE.BoxGeometry(9, 3.6, 3.2),
+      new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0.22,
+        roughness: 0.1,
+        metalness: 0.1,
+      })
+    );
+    glassBlock.position.set(0, -1.8, 0);
+    scene.add(glassBlock);
+
+    const normalLine = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 3.5, 0), new THREE.Vector3(0, -3.8, 0)]),
+      new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.5 })
+    );
+    scene.add(normalLine);
+
+    const makeRay = (color) => {
+      const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+      const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color }));
+      scene.add(line);
+      return { line, geo };
+    };
+
+    const incRay = makeRay(0xf43f5e);
+    const refRay = makeRay(0x22d3ee);
+    const reflRay = makeRay(0xfda4af);
+
+    const photon = new THREE.Mesh(
+      new THREE.SphereGeometry(0.14, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0xfef08a })
+    );
+    scene.add(photon);
+
+    let pT = 0;
+
+    return {
+      update(dt) {
+        const { incidentAngle, refractiveIndex } = paramsRef.current;
+        const th1 = (incidentAngle * Math.PI) / 180;
+        const sinTh2 = Math.sin(th1) / refractiveIndex;
+        const th2 = Math.asin(Math.min(0.999, sinTh2));
+
+        const len = 4.2;
+        const start = new THREE.Vector3(-Math.sin(th1) * len, Math.cos(th1) * len, 0);
+        const hit = new THREE.Vector3(0, 0, 0);
+        const refrEnd = new THREE.Vector3(Math.sin(th2) * len, -Math.cos(th2) * len, 0);
+        const reflEnd = new THREE.Vector3(Math.sin(th1) * len * 0.75, Math.cos(th1) * len * 0.75, 0);
+
+        incRay.geo.setFromPoints([start, hit]);
+        refRay.geo.setFromPoints([hit, refrEnd]);
+        reflRay.geo.setFromPoints([hit, reflEnd]);
+
+        pT = (pT + dt * 0.7) % 1;
+        if (pT < 0.5) {
+          photon.position.lerpVectors(start, hit, pT * 2);
+        } else {
+          photon.position.lerpVectors(hit, refrEnd, (pT - 0.5) * 2);
+        }
+      },
+    };
+  },
+
+  // 10. Electric Fields
+  'electric-field': (THREE, scene, camera, paramsRef) => {
+    camera.position.set(0, 3.2, 8.8);
+
+    const q1Mesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.55, 24, 24),
+      new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xdc2626, emissiveIntensity: 0.45 })
+    );
+    q1Mesh.position.set(-2.2, 0, 0);
+    scene.add(q1Mesh);
+
+    const q2Mat = new THREE.MeshStandardMaterial({ color: 0x3b82f6, emissive: 0x2563eb, emissiveIntensity: 0.45 });
+    const q2Mesh = new THREE.Mesh(new THREE.SphereGeometry(0.55, 24, 24), q2Mat);
+    q2Mesh.position.set(2.2, 0, 0);
+    scene.add(q2Mesh);
+
+    const probes = [];
+    const coneGeo = new THREE.ConeGeometry(0.09, 0.28, 10);
+    const probeMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+
+    const spawnProbe = (p) => {
+      const a = Math.random() * Math.PI * 2;
+      const b = (Math.random() - 0.5) * Math.PI;
+      p.pos.set(-2.2 + Math.cos(a) * Math.cos(b) * 0.7, Math.sin(b) * 0.7, Math.sin(a) * Math.cos(b) * 0.7);
+      p.life = 0;
+    };
+
+    for (let i = 0; i < 65; i++) {
+      const mesh = new THREE.Mesh(coneGeo, probeMat);
+      scene.add(mesh);
+      const p = { mesh, pos: new THREE.Vector3(), life: Math.random() * 4 };
+      spawnProbe(p);
+      probes.push(p);
+    }
+
+    return {
+      update(dt) {
+        const { opposite, strength } = paramsRef.current;
+        const q1 = 1;
+        const q2 = opposite > 0.5 ? -1 : 1;
+
+        q2Mat.color.setHex(q2 < 0 ? 0x3b82f6 : 0xef4444);
+        q2Mat.emissive.setHex(q2 < 0 ? 0x2563eb : 0xdc2626);
+
+        const p1 = q1Mesh.position;
+        const p2 = q2Mesh.position;
+        const up = new THREE.Vector3(0, 1, 0);
+
+        for (const pr of probes) {
+          const r1 = pr.pos.clone().sub(p1);
+          const r2 = pr.pos.clone().sub(p2);
+          const d1 = Math.max(0.5, r1.length());
+          const d2 = Math.max(0.5, r2.length());
+
+          const field = r1.multiplyScalar(q1 / (d1 * d1 * d1)).add(r2.multiplyScalar(q2 / (d2 * d2 * d2)));
+          const dir = field.normalize();
+
+          pr.pos.addScaledVector(dir, dt * 2.4 * strength);
+          pr.life += dt;
+          pr.mesh.position.copy(pr.pos);
+          pr.mesh.quaternion.setFromUnitVectors(up, dir);
+
+          if (pr.life > 4.5 || pr.pos.length() > 6.5 || (q2 < 0 && pr.pos.distanceTo(p2) < 0.65)) {
+            spawnProbe(pr);
+          }
+        }
+      },
+    };
+  },
+
+  // 11. Lorentz Force
+  'lorentz-force': (THREE, scene, camera, paramsRef) => {
+    camera.position.set(4.5, 3.8, 8.8);
+
+    // Uniform Magnetic Field lines along X axis
+    for (let y = -2; y <= 2; y += 2) {
+      for (let z = -2; z <= 2; z += 2) {
+        const line = new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-5, y, z), new THREE.Vector3(5, y, z)]),
+          new THREE.LineBasicMaterial({ color: 0x6366f1, transparent: true, opacity: 0.35 })
+        );
+        scene.add(line);
+      }
+    }
+
+    const particle = new THREE.Mesh(
+      new THREE.SphereGeometry(0.24, 20, 20),
+      new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xe11d48, emissiveIntensity: 0.6 })
+    );
+    scene.add(particle);
+
+    const maxPts = 220;
+    const trailGeo = new THREE.BufferGeometry();
+    trailGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(maxPts * 3), 3));
+    const trail = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: 0x38bdf8 }));
+    scene.add(trail);
+
+    let t = 0;
+
+    return {
+      reset() {
+        t = 0;
+      },
+      update(dt) {
+        const { bField, forwardSpeed, chargeSign } = paramsRef.current;
+        t += dt * 2.2;
+        const radius = 2.0 / bField;
+        const omega = bField * 1.4 * chargeSign;
+
+        const arr = trailGeo.attributes.position.array;
+        for (let i = 0; i < maxPts; i++) {
+          const ti = (i / (maxPts - 1)) * 6.5;
+          const x = -4.2 + ti * forwardSpeed * 1.3;
+          const y = Math.cos(omega * ti) * radius;
+          const z = Math.sin(omega * ti) * radius;
+          arr[i * 3] = x;
+          arr[i * 3 + 1] = y;
+          arr[i * 3 + 2] = z;
+        }
+        trailGeo.attributes.position.needsUpdate = true;
+
+        const curT = t % 6.5;
+        particle.position.set(
+          -4.2 + curT * forwardSpeed * 1.3,
+          Math.cos(omega * curT) * radius,
+          Math.sin(omega * curT) * radius
+        );
+      },
+    };
+  },
+
+  // 12. Electromagnetic Wave
+  'em-wave': (THREE, scene, camera, paramsRef) => {
+    camera.position.set(3.5, 3.8, 8.8);
+
+    const axis = new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-5.5, 0, 0), new THREE.Vector3(5.5, 0, 0)]),
+      new THREE.LineBasicMaterial({ color: 0x64748b })
+    );
+    scene.add(axis);
+
+    const N = 48;
+    const eGeo = new THREE.BufferGeometry();
+    eGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+    const eCurve = new THREE.Line(eGeo, new THREE.LineBasicMaterial({ color: 0x38bdf8 }));
+    scene.add(eCurve);
+
+    const bGeo = new THREE.BufferGeometry();
+    bGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+    const bCurve = new THREE.Line(bGeo, new THREE.LineBasicMaterial({ color: 0xf43f5e }));
+    scene.add(bCurve);
+
+    const barsE = [];
+    const barsB = [];
+    for (let i = 0; i < N; i += 2) {
+      const eg = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+      const el = new THREE.Line(eg, new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55 }));
+      scene.add(el);
+      barsE.push({ idx: i, geo: eg });
+
+      const bg = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+      const bl = new THREE.Line(bg, new THREE.LineBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.55 }));
+      scene.add(bl);
+      barsB.push({ idx: i, geo: bg });
+    }
+
+    return {
+      update(dt, elapsed) {
+        const { frequency, amplitude } = paramsRef.current;
+        const eArr = eGeo.attributes.position.array;
+        const bArr = bGeo.attributes.position.array;
+
+        for (let i = 0; i < N; i++) {
+          const x = -5.2 + (i / (N - 1)) * 10.4;
+          const val = Math.sin(x * frequency - elapsed * 3.5) * amplitude;
+          eArr[i * 3] = x;
+          eArr[i * 3 + 1] = val;
+          eArr[i * 3 + 2] = 0;
+
+          bArr[i * 3] = x;
+          bArr[i * 3 + 1] = 0;
+          bArr[i * 3 + 2] = val;
+        }
+        eGeo.attributes.position.needsUpdate = true;
+        bGeo.attributes.position.needsUpdate = true;
+
+        barsE.forEach(({ idx, geo }) => {
+          const x = eArr[idx * 3];
+          const y = eArr[idx * 3 + 1];
+          geo.setFromPoints([new THREE.Vector3(x, 0, 0), new THREE.Vector3(x, y, 0)]);
+        });
+        barsB.forEach(({ idx, geo }) => {
+          const x = bArr[idx * 3];
+          const z = bArr[idx * 3 + 2];
+          geo.setFromPoints([new THREE.Vector3(x, 0, 0), new THREE.Vector3(x, 0, z)]);
+        });
+      },
+    };
+  },
+
+  // 13. Time Dilation (Twin Light Clocks)
+  'time-dilation': (THREE, scene, camera, paramsRef) => {
+    camera.position.set(0, 2.0, 9.2);
+
+    const makeClock = (xPos, accentColor) => {
+      const group = new THREE.Group();
+      group.position.set(xPos, 0, 0);
+      const mirrorGeo = new THREE.BoxGeometry(1.8, 0.14, 1.2);
+      const mirrorMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7, roughness: 0.2 });
+      const top = new THREE.Mesh(mirrorGeo, mirrorMat);
+      top.position.y = 2.0;
+      const bot = new THREE.Mesh(mirrorGeo, mirrorMat);
+      bot.position.y = -2.0;
+      const photon = new THREE.Mesh(
+        new THREE.SphereGeometry(0.22, 20, 20),
+        new THREE.MeshBasicMaterial({ color: accentColor })
+      );
+      group.add(top, bot, photon);
+      scene.add(group);
+      return { group, photon };
+    };
+
+    const restClock = makeClock(-2.8, 0x38bdf8);
+    const movingClock = makeClock(1.2, 0xfbbf24);
+
+    const zigGeo = new THREE.BufferGeometry();
+    const zigPts = 40;
+    zigGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(zigPts * 3), 3));
+    const zigLine = new THREE.Line(zigGeo, new THREE.LineBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.6 }));
+    scene.add(zigLine);
+
+    let restPhase = 0;
+    let movingPhase = 0;
+
+    return {
+      reset() {
+        restPhase = 0;
+        movingPhase = 0;
+      },
+      update(dt) {
+        const { velocityC } = paramsRef.current;
+        const gamma = 1 / Math.sqrt(Math.max(0.05, 1 - velocityC * velocityC));
+
+        restPhase += dt * 1.4;
+        movingPhase += (dt * 1.4) / gamma;
+
+        const tri = (p) => {
+          const m = p % 2;
+          return m < 1 ? -1.8 + m * 3.6 : 1.8 - (m - 1) * 3.6;
+        };
+
+        restClock.photon.position.y = tri(restPhase);
+        movingClock.photon.position.y = tri(movingPhase);
+
+        // Oscillate moving clock horizontally to illustrate motion
+        const shiftX = 1.6 + Math.sin(restPhase * 0.45) * (velocityC * 2.2);
+        movingClock.group.position.x = shiftX;
+
+        const arr = zigGeo.attributes.position.array;
+        for (let i = 0; i < zigPts; i++) {
+          const frac = i / (zigPts - 1);
+          const x = -0.2 + frac * 4.4;
+          const p = frac * (3.2 / gamma);
+          arr[i * 3] = x;
+          arr[i * 3 + 1] = tri(p);
+          arr[i * 3 + 2] = -0.8;
+        }
+        zigGeo.attributes.position.needsUpdate = true;
+      },
+    };
+  },
+
+  // 14. General Relativity & Spacetime Curvature
+  'spacetime-curvature': (THREE, scene, camera, paramsRef) => {
+    camera.position.set(0, 5.8, 8.8);
+
+    const planeGeo = new THREE.PlaneGeometry(11, 11, 42, 42);
+    planeGeo.rotateX(-Math.PI / 2);
+    const gridMesh = new THREE.Mesh(
+      planeGeo,
+      new THREE.MeshBasicMaterial({ color: 0xf59e0b, wireframe: true, transparent: true, opacity: 0.55 })
+    );
+    scene.add(gridMesh);
+
+    const star = new THREE.Mesh(
+      new THREE.SphereGeometry(0.85, 28, 28),
+      new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
+    );
+    scene.add(star);
+
+    const orbiter = new THREE.Mesh(
+      new THREE.SphereGeometry(0.26, 20, 20),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.4 })
+    );
+    scene.add(orbiter);
+
+    let angle = 0;
+
+    return {
+      update(dt) {
+        const { mass, orbitSpeed } = paramsRef.current;
+        const pos = planeGeo.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i);
+          const z = pos.getZ(i);
+          const r = Math.hypot(x, z);
+          const dip = -(mass * 2.3) / (r + 0.85);
+          pos.setY(i, dip);
+        }
+        pos.needsUpdate = true;
+
+        star.position.y = -(mass * 1.45);
+        star.scale.setScalar(0.75 + mass * 0.18);
+
+        angle += dt * orbitSpeed * Math.sqrt(mass);
+        const rOrbit = 3.1;
+        const ox = Math.cos(angle) * rOrbit;
+        const oz = Math.sin(angle) * rOrbit;
+        const oy = -(mass * 2.3) / (rOrbit + 0.85) + 0.3;
+        orbiter.position.set(ox, oy, oz);
+      },
+    };
+  },
+
+  // 15. Black Holes & Event Horizon
+  'black-holes': (THREE, scene, camera, paramsRef) => {
+    camera.position.set(0, 3.8, 8.2);
+
+    const horizon = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 32, 32),
+      new THREE.MeshBasicMaterial({ color: 0x020617 })
+    );
+    scene.add(horizon);
+
+    const photonRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.38, 0.05, 16, 64),
+      new THREE.MeshBasicMaterial({ color: 0xfde047 })
+    );
+    scene.add(photonRing);
+
+    const diskCount = 650;
+    const diskGeo = new THREE.BufferGeometry();
+    const positions = new Float32Array(diskCount * 3);
+    const colors = new Float32Array(diskCount * 3);
+    const radii = new Float32Array(diskCount);
+    const angles = new Float32Array(diskCount);
+
+    for (let i = 0; i < diskCount; i++) {
+      const r = 1.6 + Math.random() * 3.6;
+      const a = Math.random() * Math.PI * 2;
+      radii[i] = r;
+      angles[i] = a;
+      const t = (r - 1.6) / 3.6;
+      const col = new THREE.Color().setHSL(0.11 - t * 0.08, 1.0, 0.65 - t * 0.25);
+      colors[i * 3] = col.r;
+      colors[i * 3 + 1] = col.g;
+      colors[i * 3 + 2] = col.b;
+    }
+    diskGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    diskGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+    const disk = new THREE.Points(
+      diskGeo,
+      new THREE.PointsMaterial({ size: 0.14, vertexColors: true, transparent: true, opacity: 0.9 })
+    );
+    scene.add(disk);
+
+    return {
+      update(dt) {
+        const { spin, horizonRadius } = paramsRef.current;
+        horizon.scale.setScalar(horizonRadius);
+        photonRing.scale.setScalar(horizonRadius);
+        photonRing.lookAt(camera.position);
+
+        const posArr = diskGeo.attributes.position.array;
+        for (let i = 0; i < diskCount; i++) {
+          const r = radii[i] * (0.75 + horizonRadius * 0.25);
+          angles[i] += (dt * spin * 3.2) / Math.pow(r, 1.2);
+          posArr[i * 3] = Math.cos(angles[i]) * r;
+          posArr[i * 3 + 1] = (Math.sin(angles[i] * 2 + i) * 0.08) / (r * 0.5);
+          posArr[i * 3 + 2] = Math.sin(angles[i]) * r;
+        }
+        diskGeo.attributes.position.needsUpdate = true;
+      },
+    };
+  },
+
+  // 16. Double-Slit Experiment
+  'double-slit': (THREE, scene, camera, paramsRef) => {
+    camera.position.set(4.5, 3.8, 8.8);
+
+    // Barrier with two slits
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x334155 });
+    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.6, 2.2), wallMat);
+    leftWall.position.set(0, 0, -2.1);
+    const midWall = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.6, 0.8), wallMat);
+    midWall.position.set(0, 0, 0);
+    const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.6, 2.2), wallMat);
+    rightWall.position.set(0, 0, 2.1);
+    scene.add(leftWall, midWall, rightWall);
+
+    // Detector screen
+    const screen = new THREE.Mesh(
+      new THREE.BoxGeometry(0.14, 3.8, 6.2),
+      new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.9 })
+    );
+    screen.position.set(4.2, 0, 0);
+    scene.add(screen);
+
+    // Eye / Observer indicator
+    const eyeRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.35, 0.06, 12, 24),
+      new THREE.MeshBasicMaterial({ color: 0xf43f5e })
+    );
+    eyeRing.position.set(0.3, 1.9, 0.7);
+    scene.add(eyeRing);
+
+    const maxHits = 320;
+    const hitGeo = new THREE.BufferGeometry();
+    const hitPos = new Float32Array(maxHits * 3);
+    hitPos.fill(999);
+    hitGeo.setAttribute('position', new THREE.BufferAttribute(hitPos, 3));
+    const hitPoints = new THREE.Points(
+      hitGeo,
+      new THREE.PointsMaterial({ color: 0xe879f9, size: 0.16 })
+    );
+    scene.add(hitPoints);
+
+    let hitIdx = 0;
+    let lastMode = -1;
+    let emitAcc = 0;
+
+    const sampleHitZ = (detectorOn) => {
+      if (detectorOn > 0.5) {
+        const slit = Math.random() < 0.5 ? -0.75 : 0.75;
+        return slit + (Math.random() + Math.random() - 1) * 0.65;
+      }
+      // Rejection sampling for cos^2 interference fringes
+      for (let k = 0; k < 25; k++) {
+        const z = (Math.random() - 0.5) * 5.6;
+        const env = Math.exp(-0.22 * z * z);
+        const prob = Math.pow(Math.cos(z * 2.5), 2) * env;
+        if (Math.random() < prob) return z;
+      }
+      return 0;
+    };
+
+    const resetHits = () => {
+      hitPos.fill(999);
+      hitIdx = 0;
+      hitGeo.attributes.position.needsUpdate = true;
+    };
+
+    return {
+      reset: resetHits,
+      update(dt) {
+        const { detectorOn, fireRate } = paramsRef.current;
+        eyeRing.visible = detectorOn > 0.5;
+        if (lastMode !== detectorOn) {
+          lastMode = detectorOn;
+          resetHits();
+        }
+
+        emitAcc += dt * fireRate * 32;
+        while (emitAcc >= 1) {
+          emitAcc -= 1;
+          const z = sampleHitZ(detectorOn);
+          const y = (Math.random() - 0.5) * 3.0;
+          hitPos[hitIdx * 3] = 4.08;
+          hitPos[hitIdx * 3 + 1] = y;
+          hitPos[hitIdx * 3 + 2] = z;
+          hitIdx = (hitIdx + 1) % maxHits;
+          hitGeo.attributes.position.needsUpdate = true;
+        }
+      },
+    };
+  },
+
+  // 17. Atomic Orbitals
+  'atomic-orbitals': (THREE, scene, camera, paramsRef) => {
+    camera.position.set(0, 2.2, 7.2);
+
+    const nucleus = new THREE.Mesh(
+      new THREE.SphereGeometry(0.28, 20, 20),
+      new THREE.MeshBasicMaterial({ color: 0xf43f5e })
+    );
+    scene.add(nucleus);
+
+    const count = 900;
+    const cloudGeo = new THREE.BufferGeometry();
+    const pos = new Float32Array(count * 3);
+    const col = new Float32Array(count * 3);
+    cloudGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    cloudGeo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+
+    const cloud = new THREE.Points(
+      cloudGeo,
+      new THREE.PointsMaterial({ size: 0.11, vertexColors: true, transparent: true, opacity: 0.85 })
+    );
+    scene.add(cloud);
+
+    let builtType = -1;
+
+    const rebuildOrbital = (type) => {
+      builtType = type;
+      for (let i = 0; i < count; i++) {
+        let x = 0, y = 0, z = 0;
+        if (type === 0) {
+          // 1s Spherical
+          const r = Math.pow(Math.random(), 0.6) * 2.5;
+          const th = Math.random() * Math.PI * 2;
+          const ph = Math.acos(2 * Math.random() - 1);
+          x = r * Math.sin(ph) * Math.cos(th);
+          y = r * Math.cos(ph);
+          z = r * Math.sin(ph) * Math.sin(th);
+        } else if (type === 1) {
+          // 2p Dumbbell along Y
+          const sign = Math.random() < 0.5 ? 1 : -1;
+          const r = 0.5 + Math.random() * 1.9;
+          const spread = (1 - Math.abs(r - 1.4) / 1.6) * 0.95;
+          const a = Math.random() * Math.PI * 2;
+          const rad = Math.random() * spread;
+          x = Math.cos(a) * rad;
+          y = sign * r;
+          z = Math.sin(a) * rad;
+        } else {
+          // 3d Cloverleaf (4 lobes in XY plane)
+          const lobe = Math.floor(Math.random() * 4);
+          const baseA = lobe * (Math.PI / 2) + Math.PI / 4;
+          const r = 0.6 + Math.random() * 2.1;
+          const da = (Math.random() - 0.5) * 0.55;
+          x = Math.cos(baseA + da) * r;
+          y = Math.sin(baseA + da) * r;
+          z = (Math.random() - 0.5) * 0.7;
+        }
+        pos[i * 3] = x;
+        pos[i * 3 + 1] = y;
+        pos[i * 3 + 2] = z;
+
+        const c = new THREE.Color().setHSL(type === 0 ? 0.55 : type === 1 ? 0.82 : 0.72, 0.9, 0.65);
+        col[i * 3] = c.r;
+        col[i * 3 + 1] = c.g;
+        col[i * 3 + 2] = c.b;
+      }
+      cloudGeo.attributes.position.needsUpdate = true;
+      cloudGeo.attributes.color.needsUpdate = true;
+    };
+
+    return {
+      update(dt) {
+        const { orbitalType, spinSpeed } = paramsRef.current;
+        if (builtType !== orbitalType) rebuildOrbital(orbitalType);
+        cloud.rotation.y += dt * spinSpeed;
+        cloud.rotation.x += dt * spinSpeed * 0.25;
+      },
+    };
+  },
+
+  // 18. Quantum Tunneling
+  'quantum-tunneling': (THREE, scene, camera, paramsRef) => {
+    camera.position.set(0, 2.5, 9.2);
+
+    const barrier = new THREE.Mesh(
+      new THREE.BoxGeometry(1, 3.6, 2.2),
+      new THREE.MeshStandardMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.32 })
+    );
+    scene.add(barrier);
+
+    const N = 120;
+    const waveGeo = new THREE.BufferGeometry();
+    waveGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+    const waveLine = new THREE.Line(waveGeo, new THREE.LineBasicMaterial({ color: 0xe879f9 }));
+    scene.add(waveLine);
+
+    return {
+      update(dt, elapsed) {
+        const { barrierWidth, waveSpeed } = paramsRef.current;
+        barrier.scale.x = barrierWidth;
+        const halfB = barrierWidth / 2;
+        const transmitAmp = Math.exp(-1.15 * barrierWidth);
+
+        const arr = waveGeo.attributes.position.array;
+        for (let i = 0; i < N; i++) {
+          const x = -5.5 + (i / (N - 1)) * 11.0;
+          let y = 0;
+          if (x < -halfB) {
+            y = Math.sin(3.2 * x - elapsed * 4 * waveSpeed) * 1.1 +
+                Math.sin(-3.2 * x - elapsed * 4 * waveSpeed) * (1 - transmitAmp) * 0.45;
+          } else if (x <= halfB) {
+            const d = x + halfB;
+            y = Math.exp(-1.15 * d) * Math.sin(3.2 * (-halfB) - elapsed * 4 * waveSpeed) * 1.1;
+          } else {
+            y = transmitAmp * Math.sin(3.2 * x - elapsed * 4 * waveSpeed) * 1.1;
+          }
+          arr[i * 3] = x;
+          arr[i * 3 + 1] = y;
+          arr[i * 3 + 2] = 0;
+        }
+        waveGeo.attributes.position.needsUpdate = true;
+      },
+    };
+  },
+
+  // 19. Radioactive Decay
+  'radioactive-decay': (THREE, scene, camera, paramsRef) => {
+    camera.position.set(0, 4.8, 8.6);
+
+    const atoms = [];
+    const geo = new THREE.SphereGeometry(0.26, 16, 16);
+
+    for (let x = -3; x <= 3; x++) {
+      for (let z = -3; z <= 3; z++) {
+        const mat = new THREE.MeshStandardMaterial({
+          color: 0x10b981,
+          emissive: 0x059669,
+          emissiveIntensity: 0.5,
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(x * 0.9, 0, z * 0.9);
+        scene.add(mesh);
+        atoms.push({ mesh, mat, decayed: false, flash: 0 });
+      }
+    }
+
+    const resetAtoms = () => {
+      atoms.forEach((a) => {
+        a.decayed = false;
+        a.flash = 0;
+        a.mat.color.setHex(0x10b981);
+        a.mat.emissive.setHex(0x059669);
+        a.mat.emissiveIntensity = 0.5;
+        a.mesh.scale.setScalar(1);
+      });
+    };
+
+    return {
+      reset: resetAtoms,
+      update(dt) {
+        const { halfLife } = paramsRef.current;
+        const lambda = Math.LN2 / halfLife;
+        const prob = 1 - Math.exp(-lambda * dt);
+
+        let alive = 0;
+        for (const a of atoms) {
+          if (!a.decayed) {
+            alive++;
+            if (Math.random() < prob) {
+              a.decayed = true;
+              a.flash = 1.0;
+              a.mat.color.setHex(0xfef08a);
+              a.mat.emissive.setHex(0xfacc15);
+              a.mat.emissiveIntensity = 1.2;
+            }
+          } else if (a.flash > 0) {
+            a.flash = Math.max(0, a.flash - dt * 2.5);
+            a.mesh.scale.setScalar(1 + a.flash * 0.45);
+            if (a.flash === 0) {
+              a.mat.color.setHex(0x475569);
+              a.mat.emissive.setHex(0x1e293b);
+              a.mat.emissiveIntensity = 0.1;
+            }
+          }
+        }
+        if (alive === 0) resetAtoms();
+      },
+    };
+  },
+
+  // 20. Nuclear Fusion
+  'nuclear-fusion': (THREE, scene, camera, paramsRef) => {
+    camera.position.set(0, 2.2, 8.2);
+
+    const makeNucleus = (protons, neutrons) => {
+      const g = new THREE.Group();
+      const sGeo = new THREE.SphereGeometry(0.28, 16, 16);
+      const total = protons + neutrons;
+      for (let i = 0; i < total; i++) {
+        const isP = i < protons;
+        const m = new THREE.Mesh(
+          sGeo,
+          new THREE.MeshStandardMaterial({
+            color: isP ? 0xef4444 : 0x94a3b8,
+            emissive: isP ? 0xb91c1c : 0x334155,
+            emissiveIntensity: 0.35,
+          })
+        );
+        const a = (i / total) * Math.PI * 2;
+        m.position.set(Math.cos(a) * 0.22, Math.sin(a) * 0.22, (i % 2 === 0 ? 1 : -1) * 0.1);
+        g.add(m);
+      }
+      scene.add(g);
+      return g;
+    };
+
+    const deuterium = makeNucleus(1, 1);
+    const tritium = makeNucleus(1, 2);
+    const helium = makeNucleus(2, 2);
+    const neutron = new THREE.Mesh(
+      new THREE.SphereGeometry(0.24, 16, 16),
+      new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+    );
+    scene.add(neutron);
+
+    const flash = new THREE.Mesh(
+      new THREE.SphereGeometry(1, 24, 24),
+      new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0 })
+    );
+    scene.add(flash);
+
+    let cycle = 0;
+
+    return {
+      reset() {
+        cycle = 0;
+      },
+      update(dt) {
+        const { reactionSpeed } = paramsRef.current;
+        cycle = (cycle + dt * 0.55 * reactionSpeed) % 2.4;
+
+        if (cycle < 1.0) {
+          // Approaching
+          deuterium.visible = true;
+          tritium.visible = true;
+          helium.visible = false;
+          neutron.visible = false;
+          flash.material.opacity = 0;
+
+          const dist = (1 - cycle) * 4.2;
+          deuterium.position.set(-dist, 0, 0);
+          tritium.position.set(dist, 0, 0);
+          deuterium.rotation.y += dt * 2;
+          tritium.rotation.y -= dt * 2;
+        } else {
+          // Post-fusion burst
+          const post = cycle - 1.0;
+          deuterium.visible = false;
+          tritium.visible = false;
+          helium.visible = true;
+          neutron.visible = true;
+
+          helium.position.set(-post * 1.4, post * 0.5, 0);
+          neutron.position.set(post * 4.2, -post * 1.1, 0);
+
+          const burst = Math.max(0, 1 - post * 2.2);
+          flash.scale.setScalar(0.5 + (1 - burst) * 2.6);
+          flash.material.opacity = burst * 0.75;
+        }
+      },
+    };
+  },
+
+  // 21. Standard Model Quarks
+  'standard-model-quarks': (THREE, scene, camera, paramsRef) => {
+    camera.position.set(0, 1.8, 6.8);
+
+    const shell = new THREE.Mesh(
+      new THREE.SphereGeometry(2.1, 28, 28),
+      new THREE.MeshStandardMaterial({ color: 0x10b981, transparent: true, opacity: 0.14, wireframe: true })
+    );
+    scene.add(shell);
+
+    const colors = [0xef4444, 0x22c55e, 0x3b82f6];
+    const quarks = colors.map((hex) => {
+      const m = new THREE.Mesh(
+        new THREE.SphereGeometry(0.38, 24, 24),
+        new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.45 })
+      );
+      scene.add(m);
+      return m;
+    });
+
+    const pairs = [[0, 1], [1, 2], [2, 0]];
+    const gluons = pairs.map(() => {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(24 * 3), 3));
+      const line = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xfacc15 }));
+      scene.add(line);
+      return geo;
+    });
+
+    return {
+      update(dt, elapsed) {
+        const { agitation, confinement } = paramsRef.current;
+        shell.scale.setScalar(confinement * 0.85);
+        shell.rotation.y += dt * 0.3;
+
+        quarks.forEach((q, idx) => {
+          const baseA = (idx / 3) * Math.PI * 2 + elapsed * 0.7 * agitation;
+          const r = confinement * (0.95 + Math.sin(elapsed * 3.5 * agitation + idx * 2) * 0.25);
+          q.position.set(
+            Math.cos(baseA) * r,
+            Math.sin(elapsed * 2.7 * agitation + idx * 1.7) * 0.65 * confinement,
+            Math.sin(baseA) * r
+          );
+        });
+
+        pairs.forEach(([i, j], gIdx) => {
+          const pA = quarks[i].position;
+          const pB = quarks[j].position;
+          const arr = gluons[gIdx].attributes.position.array;
+          for (let k = 0; k < 24; k++) {
+            const f = k / 23;
+            const lx = pA.x + (pB.x - pA.x) * f;
+            const ly = pA.y + (pB.y - pA.y) * f;
+            const lz = pA.z + (pB.z - pA.z) * f;
+            const wave = Math.sin(f * Math.PI * 6 + elapsed * 10) * 0.14 * Math.sin(f * Math.PI);
+            arr[k * 3] = lx;
+            arr[k * 3 + 1] = ly + wave;
+            arr[k * 3 + 2] = lz + wave;
+          }
+          gluons[gIdx].attributes.position.needsUpdate = true;
+        });
+      },
+    };
+  },
+
+  // 22. Dark Matter & Galaxy Rotation
+  'dark-matter': (THREE, scene, camera, paramsRef) => {
+    camera.position.set(0, 6.2, 8.2);
+
+    const halo = new THREE.Mesh(
+      new THREE.SphereGeometry(4.8, 24, 24),
+      new THREE.MeshBasicMaterial({ color: 0x8b5cf6, wireframe: true, transparent: true, opacity: 0.16 })
+    );
+    scene.add(halo);
+
+    const core = new THREE.Mesh(
+      new THREE.SphereGeometry(0.55, 20, 20),
+      new THREE.MeshBasicMaterial({ color: 0xfef08a })
+    );
+    scene.add(core);
+
+    const starCount = 700;
+    const geo = new THREE.BufferGeometry();
+    const pos = new Float32Array(starCount * 3);
+    const col = new Float32Array(starCount * 3);
+    const radii = new Float32Array(starCount);
+    const angles = new Float32Array(starCount);
+
+    for (let i = 0; i < starCount; i++) {
+      const r = 0.6 + Math.random() * 4.1;
+      const arm = i % 2;
+      const a = arm * Math.PI + r * 1.15 + (Math.random() - 0.5) * 0.6;
+      radii[i] = r;
+      angles[i] = a;
+      const c = new THREE.Color().setHSL(0.58 + (r / 5) * 0.15, 0.85, 0.72);
+      col[i * 3] = c.r;
+      col[i * 3 + 1] = c.g;
+      col[i * 3 + 2] = c.b;
+    }
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+
+    const stars = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.12, vertexColors: true }));
+    scene.add(stars);
+
+    return {
+      update(dt) {
+        const { darkMatterOn, spinSpeed } = paramsRef.current;
+        halo.visible = darkMatterOn > 0.5;
+        halo.rotation.y += dt * 0.08;
+
+        const arr = geo.attributes.position.array;
+        for (let i = 0; i < starCount; i++) {
+          const r = radii[i];
+          // With dark matter: flat rotation curve (v ~ const => omega ~ 1/r)
+          // Without dark matter: Keplerian falloff (v ~ 1/sqrt(r) => omega ~ 1/r^1.5)
+          const omega = darkMatterOn > 0.5 ? 1.8 / r : 1.8 / Math.pow(r, 1.75);
+          angles[i] += dt * spinSpeed * omega;
+          arr[i * 3] = Math.cos(angles[i]) * r;
+          arr[i * 3 + 1] = (Math.sin(i * 12.3) * 0.15) / (r * 0.5);
+          arr[i * 3 + 2] = Math.sin(angles[i]) * r;
+        }
+        geo.attributes.position.needsUpdate = true;
+      },
+    };
+  },
+
+  // 23. Cosmic Expansion
+  'cosmic-expansion': (THREE, scene, camera, paramsRef) => {
+    camera.position.set(0, 4.2, 9.8);
+
+    const gridCube = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(4, 4, 4)),
+      new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.3 })
+    );
+    scene.add(gridCube);
+
+    const galaxies = [];
+    const geo = new THREE.SphereGeometry(0.18, 12, 12);
+    for (let i = 0; i < 42; i++) {
+      const mat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+      const mesh = new THREE.Mesh(geo, mat);
+      const basePos = new THREE.Vector3(
+        (Math.random() - 0.5) * 3.6,
+        (Math.random() - 0.5) * 3.6,
+        (Math.random() - 0.5) * 3.6
+      );
+      scene.add(mesh);
+      galaxies.push({ mesh, mat, basePos });
+    }
+
+    let scale = 0.5;
+
+    return {
+      reset() {
+        scale = 0.5;
+      },
+      update(dt) {
+        const { hubbleRate, scaleCycle } = paramsRef.current;
+        scale += dt * 0.45 * hubbleRate * scale;
+        const maxS = 1.8 * scaleCycle;
+        if (scale > maxS) scale = 0.45;
+
+        gridCube.scale.setScalar(scale);
+
+        for (const g of galaxies) {
+          g.mesh.position.copy(g.basePos).multiplyScalar(scale);
+          const dist = g.mesh.position.length();
+          const redshift = Math.min(1, dist / 4.8);
+          g.mat.color.setHSL(0.58 - redshift * 0.56, 0.95, 0.62);
+        }
+      },
+    };
+  },
+
+  // 24. String Theory
+  'string-theory': (THREE, scene, camera, paramsRef) => {
+    camera.position.set(0, 3.2, 7.6);
+
+    const N = 160;
+    const stringGeo = new THREE.BufferGeometry();
+    stringGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+    const stringLoop = new THREE.LineLoop(
+      stringGeo,
+      new THREE.LineBasicMaterial({ color: 0xf43f5e })
+    );
+    scene.add(stringLoop);
+
+    const echoGeo = new THREE.BufferGeometry();
+    echoGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+    const echoLoop = new THREE.LineLoop(
+      echoGeo,
+      new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.6 })
+    );
+    scene.add(echoLoop);
+
+    // Subtle Calabi-Yau-inspired inner torus knot
+    const knot = new THREE.Mesh(
+      new THREE.TorusKnotGeometry(0.65, 0.16, 90, 12, 3, 5),
+      new THREE.MeshStandardMaterial({
+        color: 0xa855f7,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.32,
+      })
+    );
+    scene.add(knot);
+
+    return {
+      update(dt, elapsed) {
+        const { harmonic, vibrationAmp } = paramsRef.current;
+        knot.rotation.x += dt * 0.4;
+        knot.rotation.y += dt * 0.6;
+
+        const arr1 = stringGeo.attributes.position.array;
+        const arr2 = echoGeo.attributes.position.array;
+        const baseR = 2.45;
+
+        for (let i = 0; i < N; i++) {
+          const th = (i / N) * Math.PI * 2;
+          const vib1 = Math.sin(harmonic * th) * Math.cos(elapsed * 4.5) * vibrationAmp;
+          const vib2 = Math.cos(harmonic * th) * Math.sin(elapsed * 4.5) * vibrationAmp * 0.7;
+
+          const r1 = baseR + vib1;
+          arr1[i * 3] = Math.cos(th) * r1;
+          arr1[i * 3 + 1] = vib2;
+          arr1[i * 3 + 2] = Math.sin(th) * r1;
+
+          const r2 = baseR - vib1 * 0.85;
+          arr2[i * 3] = Math.cos(th) * r2;
+          arr2[i * 3 + 1] = -vib2 * 0.85;
+          arr2[i * 3 + 2] = Math.sin(th) * r2;
+        }
+        stringGeo.attributes.position.needsUpdate = true;
+        echoGeo.attributes.position.needsUpdate = true;
+      },
+    };
+  },
+};
+
+/* ============================================================================
+ * 4. INTEGRITY VERIFICATION (NEVER SHOW UNFINISHED TOPICS AS COMPLETE)
+ * ========================================================================== */
+function verifyTopic(topic) {
+  const checks = {
+    hasExplanation: Boolean(topic.explanation && topic.explanation.trim().length > 30),
+    hasFormula: Boolean(topic.formula && topic.formula.trim().length > 0),
+    hasRealLife: Boolean(topic.realLife && topic.realLife.trim().length > 15),
+    hasControls: Array.isArray(topic.controls) && topic.controls.length > 0,
+    has3DBuilder: typeof SIMULATION_BUILDERS[topic.id] === 'function',
+  };
+  const complete = Object.values(checks).every(Boolean);
+  return { complete, checks };
+}
+
+/* ============================================================================
+ * 5. DYNAMIC THREE.JS LOADER HOOK (r128 CDN WITH SAFE CACHING)
+ * ========================================================================== */
+function useThreeJS() {
+  const [status, setStatus] = useState(() => ({
+    loaded: typeof window !== 'undefined' && Boolean(window.THREE),
+    error: null,
+  }));
+
+  useEffect(() => {
+    if (window.THREE) {
+      setStatus({ loaded: true, error: null });
+      return;
+    }
+
+    const existing = document.querySelector('script[data-three-cdn="true"]');
+    if (existing) {
+      const onLoad = () => setStatus({ loaded: true, error: null });
+      const onError = () => setStatus({ loaded: false, error: 'Failed to load Three.js library.' });
+      existing.addEventListener('load', onLoad);
+      existing.addEventListener('error', onError);
+      return () => {
+        existing.removeEventListener('load', onLoad);
+        existing.removeEventListener('error', onError);
+      };
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+    script.async = true;
+    script.dataset.threeCdn = 'true';
+    script.onload = () => setStatus({ loaded: true, error: null });
+    script.onerror = () =>
+      setStatus({ loaded: false, error: 'Could not load Three.js from CDN. Check internet connection.' });
+    document.head.appendChild(script);
+  }, []);
+
+  return status;
+}
+
+/* ============================================================================
+ * 6. ERROR BOUNDARY FOR SAFE RENDERING
+ * ========================================================================== */
+class ViewportErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, message: '' };
+  }
+  static getDerivedStateFromError(error) {
+    return { hasError: true, message: error?.message || '3D rendering error' };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="flex flex-col items-center justify-center h-full bg-slate-950 text-slate-300 p-6 text-center rounded-2xl border border-slate-800">
+          <p className="text-rose-400 font-semibold mb-1">3D Viewport Unavailable</p>
+          <p className="text-xs text-slate-400 max-w-sm">{this.state.message}</p>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+/* ============================================================================
+ * 7. INTERACTIVE THREE.JS 3D VIEWPORT COMPONENT
+ * ========================================================================== */
+function ThreeViewport({ topicId, params, isPlaying, resetSignal, threeStatus }) {
+  const containerRef = useRef(null);
+  const paramsRef = useRef(params);
+  const isPlayingRef = useRef(isPlaying);
+  const simInstanceRef = useRef(null);
+  const orbitRef = useRef({ theta: 0.35, phi: 1.15, radius: 9.2, dragging: false, lastX: 0, lastY: 0 });
+  const cameraRef = useRef(null);
+
+  useEffect(() => {
+    paramsRef.current = params;
+  }, [params]);
+
+  useEffect(() => {
+    isPlayingRef.current = isPlaying;
+  }, [isPlaying]);
+
+  useEffect(() => {
+    if (simInstanceRef.current && typeof simInstanceRef.current.reset === 'function') {
+      simInstanceRef.current.reset();
+    }
+  }, [resetSignal]);
+
+  const applyOrbitToCamera = useCallback(() => {
+    const cam = cameraRef.current;
+    if (!cam) return;
+    const { theta, phi, radius } = orbitRef.current;
+    const clampedPhi = Math.max(0.18, Math.min(Math.PI - 0.18, phi));
+    cam.position.set(
+      radius * Math.sin(clampedPhi) * Math.sin(theta),
+      radius * Math.cos(clampedPhi),
+      radius * Math.sin(clampedPhi) * Math.cos(theta)
+    );
+    cam.lookAt(0, 0, 0);
+  }, []);
+
+  const handleZoom = (delta) => {
+    orbitRef.current.radius = Math.max(3.5, Math.min(18, orbitRef.current.radius + delta));
+    applyOrbitToCamera();
+  };
+
+  useEffect(() => {
+    if (!threeStatus.loaded || !containerRef.current) return;
+    const THREE = window.THREE;
+    const container = containerRef.current;
+    const builder = SIMULATION_BUILDERS[topicId];
+    if (!builder) return;
+
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    } catch {
+      return;
+    }
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(container.clientWidth || 320, container.clientHeight || 280);
+    container.innerHTML = '';
+    container.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x090f1d);
+
+    const camera = new THREE.PerspectiveCamera(
+      48,
+      (container.clientWidth || 320) / Math.max(1, container.clientHeight || 280),
+      0.1,
+      100
+    );
+    camera.position.set(0, 3.5, 9);
+    cameraRef.current = camera;
+
+    // Shared balanced lighting
+    scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+    dirLight.position.set(6, 10, 8);
+    scene.add(dirLight);
+    const fillLight = new THREE.PointLight(0x38bdf8, 0.5, 30);
+    fillLight.position.set(-6, -4, -6);
+    scene.add(fillLight);
+
+    // Build topic simulation
+    const sim = builder(THREE, scene, camera, paramsRef);
+    simInstanceRef.current = sim;
+
+    // Initialize spherical orbit coordinates from the simulation's default camera position
+    const initPos = camera.position.clone();
+    const initR = Math.max(3.5, initPos.length());
+    orbitRef.current = {
+      radius: initR,
+      phi: Math.acos(Math.max(-0.98, Math.min(0.98, initPos.y / initR))),
+      theta: Math.atan2(initPos.x, initPos.z),
+      dragging: false,
+      lastX: 0,
+      lastY: 0,
+    };
+    camera.lookAt(0, 0, 0);
+
+    // Mouse & Touch Orbit Controls
+    const dom = renderer.domElement;
+    const onPointerDown = (x, y) => {
+      orbitRef.current.dragging = true;
+      orbitRef.current.lastX = x;
+      orbitRef.current.lastY = y;
+    };
+    const onPointerMove = (x, y) => {
+      if (!orbitRef.current.dragging) return;
+      const dx = x - orbitRef.current.lastX;
+      const dy = y - orbitRef.current.lastY;
+      orbitRef.current.lastX = x;
+      orbitRef.current.lastY = y;
+      orbitRef.current.theta -= dx * 0.008;
+      orbitRef.current.phi = Math.max(0.18, Math.min(Math.PI - 0.18, orbitRef.current.phi - dy * 0.008));
+      applyOrbitToCamera();
+    };
+    const onPointerUp = () => {
+      orbitRef.current.dragging = false;
+    };
+
+    const handleMouseDown = (e) => onPointerDown(e.clientX, e.clientY);
+    const handleMouseMove = (e) => onPointerMove(e.clientX, e.clientY);
+    const handleMouseUp = () => onPointerUp();
+    const handleWheel = (e) => {
+      e.preventDefault();
+      orbitRef.current.radius = Math.max(3.5, Math.min(18, orbitRef.current.radius + e.deltaY * 0.008));
+      applyOrbitToCamera();
+    };
+    const handleTouchStart = (e) => {
+      if (e.touches.length === 1) onPointerDown(e.touches[0].clientX, e.touches[0].clientY);
+    };
+    const handleTouchMove = (e) => {
+      if (e.touches.length === 1) {
+        e.preventDefault();
+        onPointerMove(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    };
+    const handleTouchEnd = () => onPointerUp();
+
+    dom.addEventListener('mousedown', handleMouseDown);
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+    dom.addEventListener('wheel', handleWheel, { passive: false });
+    dom.addEventListener('touchstart', handleTouchStart, { passive: true });
+    dom.addEventListener('touchmove', handleTouchMove, { passive: false });
+    dom.addEventListener('touchend', handleTouchEnd);
+
+    // ResizeObserver for fluid responsive canvas
+    const resizeObserver = new ResizeObserver(() => {
+      if (!container) return;
+      const w = container.clientWidth || 320;
+      const h = container.clientHeight || 280;
+      camera.aspect = w / Math.max(1, h);
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    });
+    resizeObserver.observe(container);
+
+    // Animation loop
+    let animId = null;
+    let lastTime = performance.now();
+    let elapsed = 0;
+
+    const animate = (now) => {
+      animId = requestAnimationFrame(animate);
+      const rawDt = (now - lastTime) / 1000;
+      lastTime = now;
+      const dt = Math.min(0.05, Math.max(0.001, rawDt));
+
+      if (isPlayingRef.current) {
+        elapsed += dt;
+        if (sim && typeof sim.update === 'function') {
+          sim.update(dt, elapsed);
+        }
+      }
+      renderer.render(scene, camera);
+    };
+    animId = requestAnimationFrame(animate);
+
+    return () => {
+      cancelAnimationFrame(animId);
+      resizeObserver.disconnect();
+      dom.removeEventListener('mousedown', handleMouseDown);
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+      dom.removeEventListener('wheel', handleWheel);
+      dom.removeEventListener('touchstart', handleTouchStart);
+      dom.removeEventListener('touchmove', handleTouchMove);
+      dom.removeEventListener('touchend', handleTouchEnd);
+
+      scene.traverse((obj) => {
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) {
+          if (Array.isArray(obj.material)) obj.material.forEach((m) => m.dispose());
+          else obj.material.dispose();
+        }
+      });
+      renderer.dispose();
+    };
+  }, [topicId, threeStatus.loaded, applyOrbitToCamera]);
+
+  return (
+    <div className="relative w-full h-[300px] sm:h-[360px] lg:h-[400px] rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 shadow-inner">
+      {!threeStatus.loaded && !threeStatus.error && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-400 text-sm gap-2">
+          <Atom className="w-7 h-7 text-sky-400 animate-spin" />
+          <span>Loading 3D Physics Engine...</span>
+        </div>
+      )}
+      {threeStatus.error && (
+        <div className="absolute inset-0 flex items-center justify-center p-4 text-center text-rose-400 text-sm">
+          {threeStatus.error}
+        </div>
+      )}
+      <div ref={containerRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
+
+      {/* On-canvas helper badge & zoom buttons */}
+      <div className="absolute top-3 left-3 pointer-events-none">
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-900/80 text-slate-300 border border-slate-700/70 backdrop-blur">
+          Drag to rotate 3D • Scroll to zoom
+        </span>
+      </div>
+      <div className="absolute bottom-3 right-3 flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => handleZoom(-1.4)}
+          aria-label="Zoom in"
+          className="p-2 rounded-lg bg-slate-900/85 hover:bg-slate-800 text-slate-200 border border-slate-700/80 backdrop-blur transition"
+        >
+          <ZoomIn className="w-4 h-4" />
+        </button>
+        <button
+          type="button"
+          onClick={() => handleZoom(1.4)}
+          aria-label="Zoom out"
+          className="p-2 rounded-lg bg-slate-900/85 hover:bg-slate-800 text-slate-200 border border-slate-700/80 backdrop-blur transition"
+        >
+          <ZoomOut className="w-4 h-4" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================================
+ * 8. BUILT-IN QA & SELF-TEST DIAGNOSTICS MODAL
+ * ========================================================================== */
+function DiagnosticsModal({ onClose, threeLoaded }) {
+  const results = useMemo(() => {
+    return TOPICS.map((t) => ({
+      topic: t,
+      ...verifyTopic(t),
+    }));
+  }, []);
+
+  const passedCount = results.filter((r) => r.complete).length;
+
+  return (
+    <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-slate-800">
+          <div className="flex items-center gap-2.5">
+            <ShieldCheck className="w-5 h-5 text-emerald-400" />
+            <h2 className="font-semibold text-slate-100">App QA & Topic Integrity Audit</h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        <div className="p-5 overflow-y-auto space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+              <div className="text-xs text-slate-400">Topics Verified Complete</div>
+              <div className="text-xl font-bold text-emerald-400 mt-0.5">
+                {passedCount} / {TOPICS.length}
+              </div>
+            </div>
+            <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+              <div className="text-xs text-slate-400">Unfinished Topics</div>
+              <div className="text-xl font-bold text-slate-100 mt-0.5">
+                {TOPICS.length - passedCount}
+              </div>
+            </div>
+            <div className="p-3 rounded-xl bg-slate-950 border border-slate-800">
+              <div className="text-xs text-slate-400">Three.js WebGL Engine</div>
+              <div className={`text-sm font-semibold mt-1.5 ${threeLoaded ? 'text-emerald-400' : 'text-amber-400'}`}>
+                {threeLoaded ? 'Loaded & Active' : 'Loading...'}
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            {results.map(({ topic, complete, checks }) => (
+              <div
+                key={topic.id}
+                className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-950/70 border border-slate-800/80 text-xs"
+              >
+                <div className="flex items-center gap-2">
+                  {complete ? (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                  ) : (
+                    <Clock className="w-4 h-4 text-amber-400 shrink-0" />
+                  )}
+                  <span className="font-medium text-slate-200">{topic.title}</span>
+                  <span className="text-slate-500">Batch {topic.batch}</span>
+                </div>
+                <div className="flex items-center gap-1.5 text-[11px]">
+                  <span className={checks.hasExplanation ? 'text-emerald-400' : 'text-rose-400'}>Text</span>
+                  <span className="text-slate-600">•</span>
+                  <span className={checks.hasFormula ? 'text-emerald-400' : 'text-rose-400'}>Formula</span>
+                  <span className="text-slate-600">•</span>
+                  <span className={checks.hasRealLife ? 'text-emerald-400' : 'text-rose-400'}>Example</span>
+                  <span className="text-slate-600">•</span>
+                  <span className={checks.has3DBuilder ? 'text-emerald-400' : 'text-rose-400'}>3D Sim</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================================
+ * 9. MAIN APPLICATION COMPONENT
+ * ========================================================================== */
+export default function App() {
+  const threeStatus = useThreeJS();
+
+  const [selectedTopicId, setSelectedTopicId] = useState(TOPICS[0].id);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedBranch, setSelectedBranch] = useState('all');
+  const [viewMode, setViewMode] = useState('studio'); // 'studio' | 'curriculum'
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [showQA, setShowQA] = useState(false);
+
+  const [isPlaying, setIsPlaying] = useState(true);
+  const [resetSignal, setResetSignal] = useState(0);
+
+  // Store interactive slider values per topic
+  const [paramsByTopic, setParamsByTopic] = useState(() =>
+    Object.fromEntries(TOPICS.map((t) => [t.id, { ...t.defaultParams }]))
+  );
+
+  // Pre-verify every topic so unfinished topics are never falsely marked complete
+  const verifiedTopics = useMemo(
+    () =>
+      TOPICS.map((t) => ({
+        ...t,
+        verification: verifyTopic(t),
+      })),
+    []
+  );
+
+  const completedCount = useMemo(
+    () => verifiedTopics.filter((t) => t.verification.complete).length,
+    [verifiedTopics]
+  );
+
+  const filteredTopics = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return verifiedTopics.filter((t) => {
+      if (selectedBranch !== 'all' && t.branch !== selectedBranch) return false;
+      if (!q) return true;
+      const branchName = BRANCH_MAP[t.branch]?.name.toLowerCase() || '';
+      return (
+        t.title.toLowerCase().includes(q) ||
+        t.tagline.toLowerCase().includes(q) ||
+        t.explanation.toLowerCase().includes(q) ||
+        t.realLife.toLowerCase().includes(q) ||
+        branchName.includes(q) ||
+        t.keywords.some((k) => k.toLowerCase().includes(q))
+      );
+    });
+  }, [verifiedTopics, searchQuery, selectedBranch]);
+
+  const activeTopic = useMemo(
+    () => verifiedTopics.find((t) => t.id === selectedTopicId) || verifiedTopics[0],
+    [verifiedTopics, selectedTopicId]
+  );
+
+  const activeIndex = filteredTopics.findIndex((t) => t.id === activeTopic.id);
+  const activeBranch = BRANCH_MAP[activeTopic.branch];
+  const currentParams = paramsByTopic[activeTopic.id] || activeTopic.defaultParams;
+
+  const handleSelectTopic = (id) => {
+    setSelectedTopicId(id);
+    setViewMode('studio');
+    setMobileMenuOpen(false);
+    setIsPlaying(true);
+  };
+
+  const handleParamChange = (key, value) => {
+    setParamsByTopic((prev) => ({
+      ...prev,
+      [activeTopic.id]: {
+        ...prev[activeTopic.id],
+        [key]: value,
+      },
+    }));
+  };
+
+  const handleResetTopic = () => {
+    setParamsByTopic((prev) => ({
+      ...prev,
+      [activeTopic.id]: { ...activeTopic.defaultParams },
+    }));
+    setResetSignal((n) => n + 1);
+    setIsPlaying(true);
+  };
+
+  const goAdjacentTopic = (dir) => {
+    if (filteredTopics.length === 0) return;
+    const nextIdx =
+      activeIndex === -1
+        ? 0
+        : (activeIndex + dir + filteredTopics.length) % filteredTopics.length;
+    handleSelectTopic(filteredTopics[nextIdx].id);
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col selection:bg-sky-500/30">
+      {/* ======================= TOP NAVIGATION HEADER ======================= */}
+      <header className="sticky top-0 z-30 bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Open topics menu"
+              className="lg:hidden p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20 shrink-0">
+              <Atom className="w-5 h-5 text-white" />
+            </div>
+            <div className="truncate">
+              <h1 className="text-sm sm:text-base font-bold tracking-tight text-white truncate">
+                Physics Studio 3D
+              </h1>
+              <p className="text-[11px] text-slate-400 hidden sm:block">
+                Classical to Modern Physics — Interactive for Everyone
+              </p>
+            </div>
+          </div>
+
+          {/* Search bar (desktop) */}
+          <div className="hidden md:flex items-center flex-1 max-w-md mx-4 relative">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search gravity, quantum, black holes, waves..."
+              className="w-full pl-10 pr-8 py-2 rounded-xl bg-slate-900 border border-slate-800 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-sky-500/60"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-2.5 text-slate-400 hover:text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+
+          {/* Right actions */}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setViewMode(viewMode === 'studio' ? 'curriculum' : 'studio')}
+              className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium border transition ${
+                viewMode === 'curriculum'
+                  ? 'bg-sky-500/20 text-sky-300 border-sky-500/40'
+                  : 'bg-slate-900 text-slate-300 border-slate-800 hover:bg-slate-800'
+              }`}
+            >
+              <ListChecks className="w-4 h-4" />
+              <span className="hidden sm:inline">Topic List</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowQA(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/20 transition"
+              title="Run QA Verification"
+            >
+              <ShieldCheck className="w-4 h-4" />
+              <span>
+                {completedCount}/{TOPICS.length}
+              </span>
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile Search Bar */}
+        <div className="md:hidden px-3 pb-2.5">
+          <div className="relative">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search physics topics..."
+              className="w-full pl-9 pr-8 py-2 rounded-xl bg-slate-900 border border-slate-800 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-sky-500/60"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-2.5 top-2.5 text-slate-400"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Category Filter Pills */}
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 pb-3 overflow-x-auto no-scrollbar">
+          <div className="flex items-center gap-1.5 w-max">
+            <button
+              type="button"
+              onClick={() => setSelectedBranch('all')}
+              className={`px-3 py-1.5 rounded-full text-xs font-medium transition border ${
+                selectedBranch === 'all'
+                  ? 'bg-white text-slate-950 border-white'
+                  : 'bg-slate-900 text-slate-300 border-slate-800 hover:border-slate-700'
+              }`}
+            >
+              All Branches ({TOPICS.length})
+            </button>
+            {BRANCHES.map((branch) => {
+              const active = selectedBranch === branch.id;
+              return (
+                <button
+                  key={branch.id}
+                  type="button"
+                  onClick={() => setSelectedBranch(branch.id)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition border ${
+                    active
+                      ? 'bg-sky-500/20 text-sky-200 border-sky-400/50'
+                      : 'bg-slate-900 text-slate-300 border-slate-800 hover:border-slate-700'
+                  }`}
+                >
+                  <span className={`w-2 h-2 rounded-full ${branch.dot}`} />
+                  {branch.short}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </header>
+
+      {/* ======================= MOBILE TOPIC DRAWER ======================= */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div
+            className="fixed inset-0 bg-slate-950/75 backdrop-blur-sm"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <aside className="relative w-80 max-w-[85vw] bg-slate-900 border-r border-slate-800 h-full flex flex-col z-10">
+            <div className="flex items-center justify-between p-4 border-b border-slate-800">
+              <span className="font-semibold text-sm text-white">
+                Topics ({filteredTopics.length})
+              </span>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-3 space-y-1.5">
+              {filteredTopics.map((topic) => {
+                const br = BRANCH_MAP[topic.branch];
+                const isSelected = topic.id === activeTopic.id;
+                return (
+                  <button
+                    key={topic.id}
+                    type="button"
+                    onClick={() => handleSelectTopic(topic.id)}
+                    className={`w-full text-left p-3 rounded-xl border transition ${
+                      isSelected
+                        ? 'bg-sky-500/15 border-sky-500/40 text-white'
+                        : 'bg-slate-950/50 border-slate-800/70 text-slate-300 hover:bg-slate-800/60'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold">{topic.title}</span>
+                      {topic.verification.complete ? (
+                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      ) : (
+                        <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                      )}
+                    </div>
+                    <div className="text-[11px] text-slate-400 mt-0.5 flex items-center gap-1.5">
+                      <span className={`w-1.5 h-1.5 rounded-full ${br.dot}`} />
+                      {br.short}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* ======================= MAIN CONTENT AREA ======================= */}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5">
+        {viewMode === 'curriculum' ? (
+          /* -------------------- FULL CURRICULUM & BATCH VIEW -------------------- */
+          <div className="space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-xl font-bold text-white flex items-center gap-2">
+                  <Layers className="w-5 h-5 text-sky-400" />
+                  Complete Physics Curriculum (4 Batches)
+                </h2>
+                <p className="text-sm text-slate-400 mt-0.5">
+                  Every topic below is verified for plain-English explanation, formula, real-life example, and interactive 3D visual.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setViewMode('studio')}
+                className="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-sm transition"
+              >
+                Back to 3D Studio
+              </button>
+            </div>
+
+            {[1, 2, 3, 4].map((batchNum) => {
+              const batchTopics = filteredTopics.filter((t) => t.batch === batchNum);
+              if (batchTopics.length === 0) return null;
+              const batchTitles = {
+                1: 'Batch 1: Classical Mechanics & Thermodynamics',
+                2: 'Batch 2: Waves, Optics & Electromagnetism',
+                3: 'Batch 3: Relativity & Quantum Mechanics',
+                4: 'Batch 4: Nuclear, Particle & Current Frontier Theories',
+              };
+              return (
+                <section key={batchNum} className="space-y-3">
+                  <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-400">
+                    {batchTitles[batchNum]}
+                  </h3>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                    {batchTopics.map((topic) => {
+                      const br = BRANCH_MAP[topic.branch];
+                      return (
+                        <button
+                          key={topic.id}
+                          type="button"
+                          onClick={() => handleSelectTopic(topic.id)}
+                          className="text-left p-4 rounded-2xl bg-slate-900/90 hover:bg-slate-900 border border-slate-800 hover:border-sky-500/40 transition flex flex-col justify-between gap-3 group"
+                        >
+                          <div>
+                            <div className="flex items-center justify-between gap-2 mb-2">
+                              <span
+                                className={`text-[11px] px-2 py-0.5 rounded-full border font-medium ${br.badge}`}
+                              >
+                                {br.short}
+                              </span>
+                              {topic.verification.complete ? (
+                                <span className="inline-flex items-center gap-1 text-[11px] text-emerald-400 font-medium">
+                                  <CheckCircle2 className="w-3.5 h-3.5" /> Complete
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 text-[11px] text-amber-400 font-medium">
+                                  <Clock className="w-3.5 h-3.5" /> In Progress
+                                </span>
+                              )}
+                            </div>
+                            <h4 className="font-semibold text-slate-100 group-hover:text-sky-300 transition">
+                              {topic.title}
+                            </h4>
+                            <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+                              {topic.tagline}
+                            </p>
+                          </div>
+                          <div className="text-xs font-mono text-sky-300/90 bg-slate-950/80 px-2.5 py-1.5 rounded-lg border border-slate-800/80 truncate">
+                            {topic.formula}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+        ) : (
+          /* -------------------- INTERACTIVE 3D LEARNING STUDIO -------------------- */
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            {/* Desktop Left Sidebar */}
+            <aside className="hidden lg:flex lg:col-span-4 xl:col-span-3 flex-col bg-slate-900/70 border border-slate-800/80 rounded-2xl overflow-hidden max-h-[calc(100vh-165px)] sticky top-[148px]">
+              <div className="px-4 py-3 border-b border-slate-800/80 flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  Physics Topics ({filteredTopics.length})
+                </span>
+              </div>
+              <div className="overflow-y-auto p-2.5 space-y-1.5">
+                {filteredTopics.length === 0 ? (
+                  <div className="p-6 text-center text-xs text-slate-400">
+                    No topics match "{searchQuery}". Try clearing filters.
+                  </div>
+                ) : (
+                  filteredTopics.map((topic) => {
+                    const br = BRANCH_MAP[topic.branch];
+                    const isSelected = topic.id === activeTopic.id;
+                    return (
+                      <button
+                        key={topic.id}
+                        type="button"
+                        onClick={() => handleSelectTopic(topic.id)}
+                        className={`w-full text-left p-3 rounded-xl border transition ${
+                          isSelected
+                            ? 'bg-sky-500/15 border-sky-500/40 shadow-sm'
+                            : 'bg-slate-950/40 border-transparent hover:bg-slate-800/60'
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <span
+                            className={`text-xs font-semibold leading-snug ${
+                              isSelected ? 'text-white' : 'text-slate-200'
+                            }`}
+                          >
+                            {topic.title}
+                          </span>
+                          {topic.verification.complete ? (
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                          ) : (
+                            <Clock className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1.5 mt-1 text-[11px] text-slate-400">
+                          <span className={`w-1.5 h-1.5 rounded-full ${br.dot}`} />
+                          <span>{br.short}</span>
+                          <span className="text-slate-600">•</span>
+                          <span>Batch {topic.batch}</span>
+                        </div>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            </aside>
+
+            {/* Right Main Learning Panel */}
+            <div className="lg:col-span-8 xl:col-span-9 space-y-5">
+              {/* Topic Header Bar */}
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                    <span
+                      className={`text-xs px-2.5 py-0.5 rounded-full border font-medium ${activeBranch.badge}`}
+                    >
+                      {activeBranch.name}
+                    </span>
+                    {activeTopic.verification.complete ? (
+                      <span className="inline-flex items-center gap-1 text-xs text-emerald-400 font-medium">
+                        <CheckCircle2 className="w-3.5 h-3.5" /> Interactive 3D Ready
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 text-xs text-amber-400 font-medium">
+                        <Clock className="w-3.5 h-3.5" /> In Progress
+                      </span>
+                    )}
+                  </div>
+                  <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
+                    {activeTopic.title}
+                  </h2>
+                  <p className="text-sm text-slate-400 mt-0.5">{activeTopic.tagline}</p>
+                </div>
+
+                {/* Prev / Next navigation */}
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => goAdjacentTopic(-1)}
+                    className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-medium text-slate-200 transition"
+                  >
+                    <ChevronLeft className="w-4 h-4" /> Prev
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => goAdjacentTopic(1)}
+                    className="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-medium text-slate-200 transition"
+                  >
+                    Next <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              {/* 3D Interactive Stage */}
+              <ViewportErrorBoundary key={activeTopic.id}>
+                <ThreeViewport
+                  topicId={activeTopic.id}
+                  params={currentParams}
+                  isPlaying={isPlaying}
+                  resetSignal={resetSignal}
+                  threeStatus={threeStatus}
+                />
+              </ViewportErrorBoundary>
+
+              {/* Simulation Playback & Parameter Sliders */}
+              <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-sm font-semibold text-slate-200">
+                    <Sliders className="w-4 h-4 text-sky-400" />
+                    Interactive Controls
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setIsPlaying((p) => !p)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs transition"
+                    >
+                      {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+                      {isPlaying ? 'Pause' : 'Play'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleResetTopic}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-xs transition"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      Reset
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {activeTopic.controls.map((ctrl) => {
+                    const val = currentParams[ctrl.key] ?? ctrl.min;
+                    return (
+                      <div key={ctrl.key} className="space-y-1.5">
+                        <div className="flex items-center justify-between text-xs">
+                          <label className="text-slate-300 font-medium">{ctrl.label}</label>
+                          <span className="font-mono text-sky-300 bg-slate-950 px-2 py-0.5 rounded border border-slate-800">
+                            {Number(val).toFixed(ctrl.step < 1 ? 2 : 0).replace(/\.00$/, '')}
+                          </span>
+                        </div>
+                        <input
+                          type="range"
+                          min={ctrl.min}
+                          max={ctrl.max}
+                          step={ctrl.step}
+                          value={val}
+                          onChange={(e) => handleParamChange(ctrl.key, parseFloat(e.target.value))}
+                          className="w-full accent-sky-400 cursor-pointer h-2 bg-slate-800 rounded-lg"
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Educational Cards: Explanation, Formula, Real-Life Example */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Plain-English Explanation */}
+                <div className="bg-slate-900/75 border border-slate-800 rounded-2xl p-5 space-y-2.5 md:col-span-2">
+                  <div className="flex items-center gap-2 text-sky-400 text-sm font-semibold">
+                    <BookOpen className="w-4 h-4" />
+                    Simple Explanation
+                  </div>
+                  <p className="text-sm sm:text-base text-slate-200 leading-relaxed">
+                    {activeTopic.explanation}
+                  </p>
+                  <div className="flex items-start gap-2 pt-2 border-t border-slate-800/80 text-xs sm:text-sm text-slate-400">
+                    <Sparkles className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                    <span>
+                      <strong className="text-slate-200">Try this: </strong>
+                      {activeTopic.howItWorks}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Key Formula Card */}
+                <div className="bg-slate-900/75 border border-slate-800 rounded-2xl p-5 space-y-3">
+                  <div className="flex items-center gap-2 text-indigo-400 text-sm font-semibold">
+                    <Calculator className="w-4 h-4" />
+                    Key Formula
+                  </div>
+                  <div className="bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-center font-mono text-base sm:text-lg text-sky-300 font-semibold overflow-x-auto">
+                    {activeTopic.formula}
+                  </div>
+                  <p className="text-xs text-slate-400 leading-relaxed">
+                    {activeTopic.formulaVars}
+                  </p>
+                </div>
+
+                {/* Real-Life Example Card */}
+                <div className="bg-slate-900/75 border border-slate-800 rounded-2xl p-5 space-y-3">
+                  <div className="flex items-center gap-2 text-amber-400 text-sm font-semibold">
+                    <Lightbulb className="w-4 h-4" />
+                    Real-Life Example
+                  </div>
+                  <p className="text-sm text-slate-200 leading-relaxed">
+                    {activeTopic.realLife}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </main>
+
+      {/* QA Audit Modal */}
+      {showQA && (
+        <DiagnosticsModal
+          onClose={() => setShowQA(false)}
+          threeLoaded={threeStatus.loaded}
+        />
+      )}
+    </div>
+  );
+}
+```
