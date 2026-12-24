@@ -14,8 +14,23 @@
 </script>
 <script src="https://unpkg.com/@babel/standalone@7/babel.min.js"></script>
 </head>
+  <script>
+function showError(msg) {
+  var p = document.createElement('pre');
+  p.style.cssText = 'white-space:pre-wrap;color:red;background:#fff;padding:12px;font-size:14px';
+  p.textContent = 'ERROR: ' + msg;
+  document.documentElement.appendChild(p);
+}
+window.addEventListener('error', function (e) {
+  showError(e.message || 'Could not load ' + (e.target.src || 'a script or one of its imports'));
+}, true);
+window.addEventListener('unhandledrejection', function (e) {
+  showError(e.reason);
+});
+  </script>
 <body>
 <div id="root"></div>
+  <script crossorigin src="https://unpkg.com/@babel/standalone@7/babel.min.js"></script>
 <script type="text/babel" data-type="module" data-presets="react">
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
